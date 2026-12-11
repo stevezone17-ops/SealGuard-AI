@@ -1,0 +1,31 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("navigates from landing through the live dashboard to every planned module", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Industrial sealing intelligence" })).toBeVisible();
+  const noHorizontalOverflow = () =>
+    page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  expect(await noHorizontalOverflow()).toBe(true);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+
+  await page.getByRole("link", { name: "Open dashboard" }).click();
+  await expect(page.getByRole("heading", { name: "System overview" })).toBeVisible();
+  await expect(page.getByText("API connected", { exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Backend module readiness" })).toBeVisible();
+  expect(await noHorizontalOverflow()).toBe(true);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+
+  const navigation = page.getByRole("navigation", { name: "Dashboard modules" });
+  for (const name of [
+    "Visual Inspection", "Condition Monitoring", "Predictive Maintenance", "Digital Twin",
+    "Explainable AI", "Reports", "System Settings",
+  ]) {
+    const link = navigation.getByRole("link", { name, exact: true });
+    await link.click();
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(link).toHaveAttribute("aria-current", "page");
+  }
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Overview" }).click();
+  await expect(page.getByRole("heading", { name: "System overview" })).toBeVisible();
+});
