@@ -33,4 +33,4 @@ values were missing. Stable cycles numbered 1449 and
 cycles flagged potentially unstable numbered 756.
 
 Archive size was 76601704 bytes.
-Archive SHA-256 was $(@{records=2205; dimensions=; missing=; label_counts=; id=hydraulic; version=uci-447; source=https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems; download=https://archive.ics.uci.edu/static/public/447/condition%2Bmonitoring%2Bof%2Bhydraulic%2Bsystems.zip; license=CC BY 4.0; acquisition=acquired; validation=pending; processing=pending; sha256=24128aad2ee45eea7e6b63ebbd9992cdf25d0483a2cebefbfc13bc69079af1f2; files=}.sha256).
+Archive SHA-256 was 24128aad2ee45eea7e6b63ebbd9992cdf25d0483a2cebefbfc13bc69079af1f2.
