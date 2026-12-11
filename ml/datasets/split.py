@@ -150,19 +150,23 @@ def run(identifier: str, *, seed: int = 42) -> dict:
         samples = visual.load(source)
         items = official(samples, seed)
         assignments = {item.identifier: item.split for item in items}
-        for index, batch in enumerate(batches(samples, assignments, 8, seed=seed)):
-            payload = {
-                "ids": np.asarray([sample.identifier for sample, _, _ in batch]),
-                "images": np.stack([image for _, image, _ in batch]),
-            }
-            payload.update(
-                {
-                    f"mask_{position}": mask
-                    for position, (_, _, mask) in enumerate(batch)
-                    if mask is not None
+        for partition in SPLITS:
+            selected = [sample for sample in samples if assignments[sample.identifier] == partition]
+            folder = output / partition
+            folder.mkdir(exist_ok=True)
+            for index, batch in enumerate(batches(selected, assignments, 8, seed=seed)):
+                payload = {
+                    "ids": np.asarray([sample.identifier for sample, _, _ in batch]),
+                    "images": np.stack([image for _, image, _ in batch]),
                 }
-            )
-            np.savez_compressed(output / f"batch-{index:04d}.npz", **payload)
+                payload.update(
+                    {
+                        f"mask_{position}": mask
+                        for position, (_, _, mask) in enumerate(batch)
+                        if mask is not None
+                    }
+                )
+                np.savez_compressed(folder / f"batch-{index:04d}.npz", **payload)
     else:
         raise ValueError("Dataset currently has no preprocessing workflow")
     result = split_manifest(items, manifest, strategy, seed)

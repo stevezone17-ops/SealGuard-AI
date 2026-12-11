@@ -14,6 +14,22 @@ The FastAPI service reports liveness and module status. The Next.js landing page
 | API | Python 3.12, FastAPI, Pydantic, Uvicorn |
 | Quality | Ruff, Pytest, ESLint, Playwright, Axe, GitHub Actions |
 
+## Phase 2
+
+The data pipeline acquires, validates and preprocesses public hydraulic and
+predictive-maintenance datasets and supports manual import of a licensed
+visual benchmark. The dashboard displays local manifest-backed readiness.
+
+```powershell
+backend/.venv/Scripts/python.exe -m pip install -r ml/requirements.txt
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/run-data-pipeline.ps1
+backend/.venv/Scripts/python.exe -m ml.pipeline status
+```
+
+See the [acquisition guide](docs/DATASET_ACQUISITION_GUIDE.md),
+[preprocessing commands](docs/DATA_PREPROCESSING_GUIDE.md) and
+[engineering record](docs/PHASE_2_COMPLETION.md).
+
 ## Windows quick start
 
 Use Python 3.12 and Node.js 22 LTS. From the repository root, run:

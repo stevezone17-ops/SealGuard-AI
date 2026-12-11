@@ -24,16 +24,43 @@ function isStatus(value: unknown): value is SystemStatus {
     "modules" in value && Array.isArray(value.modules) && value.modules.every(isModule);
 }
 
-export async function getSystemStatus(): Promise<SystemStatus | null> {
+async function getApiValue(path: string): Promise<unknown> {
   try {
     const base = process.env.SEALGUARD_API_URL ?? "http://127.0.0.1:8000";
-    const url = new URL("/api/v1/status", base);
+    const url = new URL(path, base);
     if (!["http:", "https:"].includes(url.protocol)) return null;
     const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(2500) });
     if (!response.ok) return null;
-    const value: unknown = await response.json();
-    return isStatus(value) ? value : null;
+    return await response.json();
   } catch {
     return null;
   }
+}
+
+export async function getSystemStatus(): Promise<SystemStatus | null> {
+  const value = await getApiValue("/api/v1/status");
+  return isStatus(value) ? value : null;
+}
+
+export type DatasetStatus = {
+  id: string;
+  version: string;
+  readiness: "unavailable" | "pending" | "ready" | "failed";
+  records: number | null;
+  limitation: string;
+};
+
+function isDataset(value: unknown): value is DatasetStatus {
+  return typeof value === "object" && value !== null &&
+    "id" in value && typeof value.id === "string" &&
+    "version" in value && typeof value.version === "string" &&
+    "readiness" in value && ["unavailable", "pending", "ready", "failed"].includes(String(value.readiness)) &&
+    "records" in value && (value.records === null ||
+      (typeof value.records === "number" && Number.isSafeInteger(value.records) && value.records >= 0)) &&
+    "limitation" in value && typeof value.limitation === "string";
+}
+
+export async function getDatasetStatus(): Promise<DatasetStatus[] | null> {
+  const value = await getApiValue("/api/v1/datasets/status");
+  return Array.isArray(value) && value.every(isDataset) ? value : null;
 }

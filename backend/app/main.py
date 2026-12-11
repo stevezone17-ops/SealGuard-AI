@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
+from app.api.datasets import router as datasets_router
 from app.api.system import router
 from app.core.config import Settings
 from app.schemas.system import ErrorResponse
@@ -32,6 +33,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="SealGuard AI API", version=API_VERSION)
     app.state.settings = resolved
     app.include_router(router)
+    app.include_router(datasets_router)
 
     @app.middleware("http")
     async def identify_request(

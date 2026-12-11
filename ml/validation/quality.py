@@ -99,15 +99,25 @@ def run(identifier: str, *, strict: bool = True) -> dict:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     quality = Quality(identifier, manifest["version"])
     try:
+        if identifier != "mvtec" and manifest.get("sha256"):
+            if sha256(directory / "source.zip") != manifest["sha256"]:
+                raise ValueError("Source archive checksum mismatch")
         for name, digest in manifest.get("files", {}).items():
             if Path(name).name != name or sha256(directory / name) != digest:
                 raise ValueError(f"Source checksum mismatch: {name}")
         if identifier == "ai4i":
             check_tabular(pd.read_csv(directory / "ai4i2020.csv"), quality)
         elif identifier == "hydraulic":
-            check_hydraulic(hydraulic.load(directory), quality)
+            labels = hydraulic.load_labels(directory)
+            for channel in hydraulic.CHANNELS:
+                matrix = hydraulic.load_channel(directory, channel, len(labels))
+                check_hydraulic(hydraulic.HydraulicCycles(labels, {channel: matrix}), quality)
+                del matrix
         else:
-            check_visual(visual.load(directory), quality)
+            samples = visual.load(directory)
+            check_visual(samples, quality)
+            if visual.index_digest(samples) != manifest.get("sha256"):
+                raise ValueError("Image or mask index checksum mismatch")
     except (OSError, ValueError) as error:
         quality.errors.append(str(error))
     report = quality.result()

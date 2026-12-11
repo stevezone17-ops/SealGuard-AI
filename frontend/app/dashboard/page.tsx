@@ -1,16 +1,23 @@
 import { Breadcrumbs, Panel, StatusBadge } from "../../components/dashboard-panel";
 import { ServiceStatus } from "../../components/service-status";
-import { getSystemStatus } from "../../lib/api";
+import { getDatasetStatus, getSystemStatus } from "../../lib/api";
 
-const datasets = [
-  ["UCI hydraulic", "Source and license reviewed"],
-  ["MVTec AD", "Source and noncommercial terms reviewed"],
-  ["AI4I 2020", "Source and license reviewed"],
-  ["Original O-ring images", "Collection protocol drafted"],
-];
+const datasetNames: Record<string, string> = {
+  hydraulic: "UCI hydraulic",
+  mvtec: "MVTec AD",
+  ai4i: "AI4I 2020",
+  oring: "Original O-ring images",
+};
+
+const readinessLabels = {
+  ready: "Prepared",
+  pending: "Preparation pending",
+  failed: "Validation failed",
+  unavailable: "Unavailable",
+};
 
 export default async function Dashboard() {
-  const status = await getSystemStatus();
+  const [status, datasets] = await Promise.all([getSystemStatus(), getDatasetStatus()]);
   return (
     <>
       <Breadcrumbs page="Overview" />
@@ -54,15 +61,24 @@ export default async function Dashboard() {
           ) : <p>Module status requires a live backend connection.</p>}
         </Panel>
         <Panel title="Dataset readiness">
-          <table>
-            <caption className="sr-only">Research readiness by dataset</caption>
-            <thead><tr><th scope="col">Dataset</th><th scope="col">Readiness</th></tr></thead>
-            <tbody>
-              {datasets.map(([name, state]) => (
-                <tr key={name}><th scope="row">{name}</th><td>{state}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          {datasets ? (
+            <table>
+              <caption className="sr-only">Research readiness by dataset</caption>
+              <thead><tr><th scope="col">Dataset</th><th scope="col">Readiness</th></tr></thead>
+              <tbody>
+                {datasets.map(dataset => (
+                  <tr key={dataset.id}>
+                    <th scope="row">{datasetNames[dataset.id] ?? dataset.id}</th>
+                    <td>
+                      <p>{readinessLabels[dataset.readiness]}{dataset.records === null ? "" :
+                        ` · ${dataset.records.toLocaleString("en-US")} records`}</p>
+                      <p className="mt-1 text-sm">{dataset.limitation}</p>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p>Dataset readiness requires a live backend connection.</p>}
         </Panel>
       </div>
     </>

@@ -70,13 +70,17 @@ def load(directory: Path, categories: tuple[str, ...] = CATEGORIES) -> list[Samp
     return samples
 
 
-def import_local() -> dict:
-    root = data_root()
-    samples = load(root / "raw" / "mvtec")
+def index_digest(samples: list[Sample]) -> str:
     digest = hashlib.sha256()
     for sample in samples:
         mask_digest = sha256(sample.mask) if sample.mask else "-"
         digest.update(f"{sample.identifier}\t{sample.digest}\t{mask_digest}\n".encode())
+    return digest.hexdigest()
+
+
+def import_local() -> dict:
+    root = data_root()
+    samples = load(root / "raw" / "mvtec")
     spec = datasets()["mvtec"]
     manifest = {
         "id": "mvtec",
@@ -87,7 +91,7 @@ def import_local() -> dict:
         "validation": "pending",
         "processing": "pending",
         "records": len(samples),
-        "sha256": digest.hexdigest(),
+        "sha256": index_digest(samples),
         "categories": list(CATEGORIES),
         "integrity_scope": "image and mask index",
     }

@@ -72,14 +72,20 @@ def load(directory: Path, *, expected_cycles: int = 2205) -> HydraulicCycles:
 
 
 def inspect(directory: Path) -> dict:
-    cycles = load(directory)
+    labels = load_labels(directory)
+    dimensions, missing = {}, {}
+    for name in CHANNELS:
+        values = load_channel(directory, name, len(labels))
+        dimensions[name] = list(values.shape)
+        missing[name] = int(np.isnan(values).sum())
+        del values
     return {
-        "records": len(cycles.labels),
-        "dimensions": {name: list(values.shape) for name, values in cycles.signals.items()},
-        "missing": {name: int(np.isnan(values).sum()) for name, values in cycles.signals.items()},
+        "records": len(labels),
+        "dimensions": dimensions,
+        "missing": missing,
         "label_counts": {
             name: {str(key): int(value) for key, value in column.value_counts().items()}
-            for name, column in cycles.labels.items()
+            for name, column in labels.items()
         },
     }
 

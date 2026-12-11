@@ -36,16 +36,15 @@ def correlations(frame: pd.DataFrame, directory: Path) -> None:
 
 
 def hydraulic_eda(source: Path, directory: Path) -> dict:
-    cycles = hydraulic.load(source)
-    count = development_count(len(cycles.labels))
-    labels = cycles.labels.iloc[:count]
+    all_labels = hydraulic.load_labels(source)
+    count = development_count(len(all_labels))
+    labels = all_labels.iloc[:count]
     means = {}
     figure, axes = plt.subplots(6, 3, figsize=(13, 12))
     hist, hist_axes = plt.subplots(6, 3, figsize=(13, 12))
     missing = {}
-    for axis, histogram, (name, values) in zip(
-        axes.flat, hist_axes.flat, cycles.signals.items(), strict=False
-    ):
+    for axis, histogram, name in zip(axes.flat, hist_axes.flat, hydraulic.CHANNELS):
+        values = hydraulic.load_channel(source, name, len(all_labels))
         hz, unit = hydraulic.CHANNELS[name]
         development = values[:count]
         means[name] = development.mean(axis=1)
@@ -54,6 +53,7 @@ def hydraulic_eda(source: Path, directory: Path) -> dict:
         axis.set_title(f"{name} ({unit}, {hz} Hz)")
         histogram.hist(means[name], bins=30)
         histogram.set_title(f"{name} cycle means")
+        del development, values
     save(figure, directory, "cycle_signals")
     save(hist, directory, "distributions")
     frame = pd.DataFrame(means, index=labels.index)
