@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "version",
+    "acquisition",
+    "validation",
+    "processing",
+    "records",
+    "sha256"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "acquisition": {
+      "enum": [
+        "unavailable",
+        "acquired"
+      ]
+    },
+    "validation": {
+      "enum": [
+        "pending",
+        "passed",
+        "failed"
+      ]
+    },
+    "processing": {
+      "enum": [
+        "pending",
+        "complete"
+      ]
+    },
+    "records": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
