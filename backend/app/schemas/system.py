@@ -15,10 +15,11 @@ class Module(BaseModel):
 
 class SystemStatus(BaseModel):
     api_version: str
-    environment: str
+    environment: Literal["development", "test", "production"]
     modules: list[Module]
 
 
 class ErrorResponse(BaseModel):
     code: str
     message: str
+    request_id: str

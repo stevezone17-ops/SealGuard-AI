@@ -1,7 +1,10 @@
 import json
 import logging
+from collections.abc import Awaitable, Callable
+from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
@@ -14,23 +17,67 @@ from app.services.system import API_VERSION
 logger = logging.getLogger("uvicorn.error")
 
 
+def error_response(request: Request, status: int, code: str, message: str) -> JSONResponse:
+    request_id: str = request.state.request_id
+    logger.log(
+        logging.ERROR if status >= 500 else logging.INFO,
+        json.dumps({"event": code, "status": status, "request_id": request_id}),
+    )
+    error = ErrorResponse(code=code, message=message, request_id=request_id)
+    return JSONResponse(status_code=status, content=error.model_dump())
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings if settings is not None else Settings()
     app = FastAPI(title="SealGuard AI API", version=API_VERSION)
     app.state.settings = resolved
     app.include_router(router)
-    app.add_middleware(CORSMiddleware, allow_origins=resolved.cors_origins, allow_methods=["GET"])
+
+    @app.middleware("http")
+    async def identify_request(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        request.state.request_id = uuid4().hex
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            logger.error(
+                json.dumps(
+                    {
+                        "event": "unhandled_exception",
+                        "type": type(exc).__name__,
+                        "request_id": request.state.request_id,
+                    }
+                )
+            )
+            response = error_response(
+                request, 500, "internal_error", "The service could not complete the request."
+            )
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
-        logger.info(json.dumps({"event": "http_error", "status": exc.status_code}))
-        error = ErrorResponse(
-            code=f"http_{exc.status_code}", message="The request could not be completed."
+        response = error_response(
+            request,
+            exc.status_code,
+            f"http_{exc.status_code}",
+            "The request could not be completed.",
         )
-        return JSONResponse(
-            status_code=exc.status_code, content=error.model_dump(), headers=exc.headers
-        )
+        if exc.headers:
+            response.headers.update(exc.headers)
+        return response
 
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return error_response(request, 422, "invalid_request", "Request validation failed.")
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved.cors_origins,
+        allow_methods=["GET"],
+        expose_headers=["X-Request-ID"],
+    )
     return app
 
 
