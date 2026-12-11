@@ -1,0 +1,121 @@
+"""Dataset-level checks and machine-readable quality results."""
+
+import json
+from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from ml.datasets import ai4i, hydraulic, visual
+from ml.datasets.acquisition import sha256
+from ml.datasets.registry import data_root, datasets, write_json
+
+
+@dataclass
+class Quality:
+    id: str
+    version: str
+    records: int = 0
+    missing: dict[str, int] = field(default_factory=dict)
+    duplicates: int = 0
+    warnings: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    invalid: set[int] = field(default_factory=set)
+
+    def result(self) -> dict:
+        report = asdict(self)
+        del report["invalid"]
+        return {
+            **report,
+            "validated_at": datetime.now(UTC).isoformat(),
+            "status": "failed" if self.errors else "passed",
+            "invalid_records": len(self.invalid),
+            "valid_records": self.records - len(self.invalid) if not self.errors else None,
+        }
+
+
+def check_tabular(frame: pd.DataFrame, quality: Quality) -> None:
+    quality.records = len(frame)
+    quality.missing = {name: int(value) for name, value in frame.isna().sum().items()}
+    duplicate = frame.duplicated(keep=False)
+    quality.duplicates = int(duplicate.sum())
+    quality.invalid.update(np.flatnonzero(duplicate | frame.isna().any(axis=1)).tolist())
+    try:
+        ai4i.validate(frame)
+    except ValueError as error:
+        quality.errors.append(str(error))
+    if set(ai4i.MODES + [ai4i.TARGET]).issubset(frame):
+        disagreements = int((frame[ai4i.MODES].any(axis=1) != frame[ai4i.TARGET]).sum())
+        if disagreements:
+            quality.warnings.append(f"{disagreements} aggregate and mode labels disagree")
+
+
+def check_hydraulic(cycles: hydraulic.HydraulicCycles, quality: Quality) -> None:
+    quality.records = len(cycles.labels)
+    for name, matrix in cycles.signals.items():
+        invalid = ~np.isfinite(matrix)
+        quality.missing[name] = int(np.isnan(matrix).sum())
+        if invalid.any():
+            quality.invalid.update(np.flatnonzero(invalid.any(axis=1)).tolist())
+            quality.errors.append(f"{name} has nonfinite samples")
+        if np.ptp(matrix, axis=1).max() == 0:
+            quality.warnings.append(f"{name} is constant within every cycle")
+        steps = np.abs(np.diff(matrix, axis=1))
+        typical = np.nanmedian(steps)
+        if typical > 0 and np.nanmax(steps) > 100 * typical:
+            quality.warnings.append(f"{name} has jumps above 100 times its median step")
+
+
+def check_visual(samples: list[visual.Sample], quality: Quality) -> None:
+    quality.records = len(samples)
+    seen = {}
+    for index, sample in enumerate(samples):
+        if previous := seen.get(sample.digest):
+            quality.duplicates += 1
+            if previous[1] != sample.split:
+                quality.errors.append("Identical image content crosses the official split")
+                quality.invalid.update((index, previous[0]))
+            else:
+                quality.warnings.append("Identical image content within an official split")
+        else:
+            seen[sample.digest] = (index, sample.split)
+
+
+def run(identifier: str, *, strict: bool = True) -> dict:
+    root = data_root()
+    directory = root / "raw" / identifier
+    manifest_path = root / "reports" / f"{identifier}.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    quality = Quality(identifier, manifest["version"])
+    try:
+        for name, digest in manifest.get("files", {}).items():
+            if Path(name).name != name or sha256(directory / name) != digest:
+                raise ValueError(f"Source checksum mismatch: {name}")
+        if identifier == "ai4i":
+            check_tabular(pd.read_csv(directory / "ai4i2020.csv"), quality)
+        elif identifier == "hydraulic":
+            check_hydraulic(hydraulic.load(directory), quality)
+        else:
+            check_visual(visual.load(directory), quality)
+    except (OSError, ValueError) as error:
+        quality.errors.append(str(error))
+    report = quality.result()
+    write_json(root / "reports" / f"{identifier}-quality.json", report)
+    manifest["validation"] = report["status"]
+    if quality.errors:
+        manifest["processing"] = "pending"
+    write_json(manifest_path, manifest)
+    if strict and quality.errors:
+        raise ValueError(f"{identifier} quality checks failed")
+    return report
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("dataset", choices=[key for key in datasets() if key != "oring"])
+    parser.add_argument("--warning-only", action="store_true")
+    args = parser.parse_args()
+    print(run(args.dataset, strict=not args.warning_only))
