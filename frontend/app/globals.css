@@ -16,5 +16,53 @@ a { text-decoration: underline; text-underline-offset: .2em; }
 .shell { width: min(100% - 2rem, 74rem); margin-inline: auto; }
 .topbar { background: var(--ink); color: white; }
 .topbar nav { min-height: 4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-block: .75rem; }
+.topbar nav a { text-decoration: none; }
+.topbar nav a:hover { text-decoration: underline; }
 .brand { font-weight: 750; letter-spacing: -.025em; text-decoration: none; }
 .panel { background: var(--paper); border: 1px solid var(--line); padding: 1.25rem; }
+.skip-link { position: absolute; left: 1rem; top: -6rem; z-index: 5; padding: .6rem; background: white; color: var(--ink); }
+.skip-link:focus { top: .5rem; }
+
+.landing-hero { background: #1d303b; color: white; }
+.hero-grid { display: grid; gap: 2.5rem; align-items: center; padding-block: clamp(2.8rem, 8vw, 6.5rem); }
+.eyebrow { color: var(--accent); font: 700 .75rem/1.4 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; margin-bottom: .85rem; }
+.landing-hero .eyebrow { color: var(--accent-light); }
+.landing-hero h1 { max-width: 12ch; font-size: clamp(2.5rem, 7vw, 5rem); line-height: 1.02; letter-spacing: -.055em; font-weight: 720; }
+.hero-description { margin-top: 1.25rem; max-width: 39ch; color: #d4e0e5; font-size: 1.08rem; }
+.primary-action, .secondary-action { display: inline-flex; align-items: center; gap: .75rem; padding: .65rem .9rem; text-decoration: none; font-weight: 650; }
+.primary-action { background: var(--accent-light); color: #12312f; }
+.secondary-action { border: 1px solid #81959f; }
+.primary-action:hover, .secondary-action:hover { text-decoration: underline; }
+.schematic { border: 1px solid #627982; background: #14252f; }
+.schematic-heading, .schematic figcaption { padding: .75rem; color: #d4e0e5; font-size: .8rem; }
+.schematic-heading { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #627982; }
+.schematic-field { height: clamp(13rem, 32vw, 20rem); position: relative; overflow: hidden; }
+.crosshair { position: absolute; border-color: #547079; border-style: dashed; }
+.crosshair.horizontal { width: 100%; top: 50%; border-top-width: 1px; }
+.crosshair.vertical { height: 100%; left: 50%; border-left-width: 1px; }
+.seal-outline { position: absolute; height: 71%; aspect-ratio: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); border: .8rem solid #8bcbbf; border-radius: 50%; box-shadow: 0 0 0 1px #14252f inset, 0 0 0 1px #8bcbbf; }
+.region-outline { position: absolute; width: 2.8rem; height: 2.8rem; border: 2px solid #f2c38c; top: 25%; left: 62%; }
+.diagram-note { position: absolute; right: .7rem; bottom: .5rem; color: #f2c38c; font: .7rem ui-monospace, monospace; }
+.schematic figcaption { border-top: 1px solid #627982; }
+.landing-section { padding-block: clamp(2.6rem, 6vw, 4.5rem); }
+.landing-section h2 { font-size: clamp(1.65rem, 3vw, 2.45rem); line-height: 1.12; letter-spacing: -.036em; font-weight: 700; }
+.landing-band { background: var(--paper); border-block: 1px solid var(--line); }
+.two-column { display: grid; gap: 1.5rem; }
+.body-copy { color: var(--muted); line-height: 1.65; }
+.body-copy p + p { margin-top: .9rem; }
+.architecture-flow, .capabilities { display: grid; margin-top: 1.5rem; gap: .75rem; }
+.architecture-flow li, .capabilities article { border: 1px solid var(--line); background: var(--paper); padding: 1rem; }
+.architecture-flow li { border-left: 3px solid var(--accent); }
+.architecture-flow span, .capabilities p { display: block; margin-top: .35rem; color: var(--muted); font-size: .9rem; }
+.capabilities h3 { font-weight: 700; }
+.landing-footer { background: var(--ink); color: white; padding-block: 1.75rem; }
+.landing-footer .shell { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; font-size: .875rem; }
+@media (min-width: 44rem) {
+  .hero-grid, .two-column { grid-template-columns: 1.1fr 1fr; }
+  .architecture-flow, .capabilities { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 36rem) {
+  .topbar nav { align-items: flex-start; flex-direction: column; gap: .6rem; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+}
