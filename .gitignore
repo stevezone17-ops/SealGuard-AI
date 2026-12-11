@@ -1,0 +1,56 @@
+# Local environments and credentials
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# JavaScript and browser tests
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+playwright-report/
+test-results/
+coverage/
+
+# Local data and generated outputs
+/data/**
+!/data/raw/
+!/data/processed/
+!/data/samples/
+!/data/raw/README.md
+!/data/processed/README.md
+!/data/samples/README.md
+/models/**
+!/models/README.md
+*.pt
+*.pth
+*.onnx
+*.joblib
+*.pkl
+*.safetensors
+.ipynb_checkpoints/
+artifacts/
+*.log
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
