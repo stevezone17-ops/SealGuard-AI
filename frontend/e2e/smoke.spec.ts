@@ -14,6 +14,8 @@ test("navigates from landing through the live dashboard to every planned module"
   await expect(page.getByRole("heading", { name: "System overview" })).toBeVisible();
   await expect(page.getByText("API connected", { exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Backend module readiness" })).toBeVisible();
+  const readiness = page.getByRole("table", { name: "Research readiness by dataset" });
+  await expect(readiness.getByRole("row", { name: /Original O-ring images/ })).toContainText("Unavailable");
   expect(await noHorizontalOverflow()).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("phase1-dashboard.png"), fullPage: true });

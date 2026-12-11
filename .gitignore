@@ -54,3 +54,13 @@ artifacts/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Versioned dataset metadata and temporary source archives
+!/data/manifests/
+!/data/manifests/registry.json
+!/data/manifests/acquisition.schema.json
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.part

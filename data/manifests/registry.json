@@ -1,0 +1,38 @@
+[
+  {
+    "id": "hydraulic",
+    "version": "uci-447",
+    "source": "https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems",
+    "license": "CC BY 4.0",
+    "storage": "raw/hydraulic",
+    "structure": "One TSV matrix per channel and profile.txt",
+    "limitation": "One experimental rig. No seal remaining useful life labels."
+  },
+  {
+    "id": "ai4i",
+    "version": "uci-601",
+    "source": "https://archive.ics.uci.edu/dataset/601/ai4i",
+    "license": "CC BY 4.0",
+    "storage": "raw/ai4i",
+    "structure": "ai4i2020.csv",
+    "limitation": "Synthetic observations with generator-specific failure rules."
+  },
+  {
+    "id": "mvtec",
+    "version": "ad-1",
+    "source": "https://www.mvtec.com/research-teaching/datasets/mvtec-ad",
+    "license": "CC BY-NC-SA 4.0",
+    "storage": "raw/mvtec",
+    "structure": "Category directories with train, test and ground_truth",
+    "limitation": "General industrial images with noncommercial terms."
+  },
+  {
+    "id": "oring",
+    "version": "planned",
+    "source": null,
+    "license": null,
+    "storage": "raw/oring",
+    "structure": "Images and specimen metadata",
+    "limitation": "Collection and ownership review pending."
+  }
+]

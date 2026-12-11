@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -9,6 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SEALGUARD_", env_file=".env", extra="ignore")
 
     environment: Literal["development", "test", "production"] = "development"
+    data_root: Path = Path(__file__).resolve().parents[3] / "data"
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
     @field_validator("cors_origins")
