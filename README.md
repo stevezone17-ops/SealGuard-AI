@@ -1,15 +1,34 @@
 # SealGuard AI
 
-An AI-powered industrial intelligence platform for seal
-defect detection, hydraulic condition monitoring,
-predictive maintenance and explainable AI.
+SealGuard AI is an independent industrial engineering portfolio project by Steven Mathew Binu. It has no affiliation with Trelleborg and uses public research and independently collected or licensed data.
 
-## Developer
-Steven Mathew Binu
+Surface defects can affect sealing performance. Changes in hydraulic signals can indicate subsystem faults. SealGuard AI investigates the two problems with separate evidence, traceable data provenance and reproducible evaluation.
 
-## Project Status
-Phase 1 - Research and Project Foundation
+## Phase 1
 
-## Objective
-Develop an independent industrial AI portfolio project
-aligned with real-world sealing and manufacturing challenges.
+The FastAPI service reports liveness and module status. The Next.js landing page and dashboard display the research context and live service status. Visual inspection, hydraulic monitoring, maintenance decision support, IoT, digital twins, explanations, alerts and reports are planned. See the [roadmap](docs/12_PROJECT_ROADMAP.md).
+
+| Area | Technology |
+| --- | --- |
+| Interface | Next.js App Router, TypeScript, Tailwind CSS |
+| API | Python 3.12, FastAPI, Pydantic, Uvicorn |
+| Quality | Ruff, Pytest, ESLint, Playwright, Axe, GitHub Actions |
+
+## Windows quick start
+
+Use Python 3.12 and Node.js 22 LTS. From the repository root, run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/setup.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/dev.ps1
+```
+
+Open the [landing page](http://127.0.0.1:3000), [dashboard](http://127.0.0.1:3000/dashboard) or [API documentation](http://127.0.0.1:8000/docs). The development script prints the startup result and log location. Press Ctrl+C to end the session.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/test.ps1 -BrowserChannel msedge
+```
+
+See the [development guide](docs/10_DEVELOPMENT_GUIDE.md) for manual Windows, Linux and macOS commands. Research begins with the [industrial overview](docs/02_INDUSTRIAL_RESEARCH.md) and [dataset assessment](docs/04_DATASET_RESEARCH.md). See the [architecture](docs/05_SYSTEM_ARCHITECTURE.md) and [Phase 1 milestone record](docs/PHASE_1_COMPLETION.md) for implementation and verification details.
+
+See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md). Original project code is licensed under [MIT](LICENSE).

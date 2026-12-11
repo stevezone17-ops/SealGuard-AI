@@ -1,0 +1,27 @@
+import { notFound } from "next/navigation";
+import { Breadcrumbs, Panel, StatusBadge } from "../../../components/dashboard-panel";
+import { dashboardModules } from "../../../lib/modules";
+
+export function generateStaticParams() {
+  return dashboardModules.map(({ id }) => ({ module: id }));
+}
+
+export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
+  const { module } = await params;
+  const entry = dashboardModules.find(({ id }) => id === module);
+  if (!entry) notFound();
+
+  return (
+    <>
+      <Breadcrumbs page={entry.name} />
+      <header className="dashboard-header">
+        <h1>{entry.name}</h1>
+        <StatusBadge state="planned" />
+      </header>
+      <div className="dashboard-panels">
+        <Panel title="Module scope"><p>{entry.description}</p></Panel>
+        <Panel title="Development prerequisite"><p>{entry.prerequisite}</p></Panel>
+      </div>
+    </>
+  );
+}
