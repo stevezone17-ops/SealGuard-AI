@@ -66,3 +66,31 @@ a { text-decoration: underline; text-underline-offset: .2em; }
   .topbar nav { align-items: flex-start; flex-direction: column; gap: .6rem; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.dashboard-layout { display: grid; gap: 1rem; align-items: start; }
+.dashboard-main { min-width: 0; padding-bottom: 3rem; }
+.dashboard-nav { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: 1rem; padding: .45rem; border: 1px solid var(--line); background: var(--paper); }
+.dashboard-nav a { padding: .55rem .7rem; font-size: .85rem; text-decoration: none; }
+.dashboard-nav a:hover { background: var(--canvas); }
+.dashboard-nav a[aria-current="page"] { background: #dcefeb; color: var(--accent); font-weight: 700; }
+.breadcrumbs { margin-block: 1rem; font-size: .825rem; color: var(--muted); }
+.dashboard-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-block: 1.5rem; }
+.dashboard-header h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 730; line-height: 1.08; letter-spacing: -.035em; }
+.dashboard-header .eyebrow { margin-bottom: .45rem; }
+.dashboard-panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; margin-bottom: .75rem; }
+.dashboard-panels .panel { min-width: 0; }
+.system-details div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .4rem; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.system-details dd { font-weight: 650; overflow-wrap: anywhere; }
+.dashboard-tables table { width: 100%; border-collapse: collapse; text-align: left; font-size: .85rem; }
+.dashboard-tables th, .dashboard-tables td { padding: .55rem .35rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.dashboard-tables thead { background: var(--canvas); }
+.dashboard-tables tbody th { font-weight: 550; }
+.status-badge, .service-label { display: inline-block; padding: .26rem .5rem; font-size: .78rem; font-weight: 700; background: #e9eef0; color: var(--ink); }
+.status-badge.implemented, .service-label.connected { background: #dcefeb; color: #00534b; }
+.service-label.unavailable { background: #f2e3d5; color: #763c11; }
+
+@media (min-width: 62rem) {
+  .dashboard-layout { grid-template-columns: 12.5rem minmax(0, 1fr); gap: 1.25rem; }
+  .dashboard-nav { display: grid; position: sticky; top: 1rem; border-left: 3px solid var(--accent); }
+  .dashboard-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
