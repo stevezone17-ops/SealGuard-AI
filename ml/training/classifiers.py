@@ -11,6 +11,7 @@ from ml.evaluation.metrics import evaluate
 from ml.experiments.config import TARGETS, Experiment, record
 from ml.experiments.inputs import read_partition
 from ml.preprocessing.tabular import fit_training, predictors
+from ml.training.hydraulic import target_coverage
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
@@ -97,6 +98,8 @@ def compare(dataset: str) -> list[dict]:
             model = fit(dataset, family, train, labels)
             elapsed = perf_counter() - tick
             result = measure(model, valid, y_valid)
+            if dataset == "hydraulic":
+                result.update(target_coverage(target, model.classes))
             metadata = Experiment(dataset, target, family).describe(
                 parameters={
                     name: "NaN" if isinstance(value, float) and np.isnan(value) else value
