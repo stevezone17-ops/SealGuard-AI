@@ -1,13 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("navigates from landing through the live dashboard to every planned module", async ({ page }) => {
+test("navigates from landing through the live dashboard to every planned module", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Industrial sealing intelligence" })).toBeVisible();
   const noHorizontalOverflow = () =>
     page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(await noHorizontalOverflow()).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath("phase1-landing.png"), fullPage: true });
 
   await page.getByRole("link", { name: "Open dashboard" }).click();
   await expect(page.getByRole("heading", { name: "System overview" })).toBeVisible();
@@ -15,6 +16,7 @@ test("navigates from landing through the live dashboard to every planned module"
   await expect(page.getByRole("table", { name: "Backend module readiness" })).toBeVisible();
   expect(await noHorizontalOverflow()).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath("phase1-dashboard.png"), fullPage: true });
 
   const navigation = page.getByRole("navigation", { name: "Dashboard modules" });
   for (const name of [
