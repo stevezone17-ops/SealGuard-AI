@@ -1,0 +1,72 @@
+"""UCI 447 cycle-aligned hydraulic signals."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from ml.datasets.acquisition import acquire_zip
+
+URL = (
+    "https://archive.ics.uci.edu/static/public/447/"
+    "condition%2Bmonitoring%2Bof%2Bhydraulic%2Bsystems.zip"
+)
+CHANNELS = {
+    **{f"PS{i}": (100, "bar") for i in range(1, 7)},
+    "EPS1": (100, "W"),
+    "FS1": (10, "L/min"),
+    "FS2": (10, "L/min"),
+    **{f"TS{i}": (1, "°C") for i in range(1, 5)},
+    "VS1": (1, "mm/s"),
+    "CE": (1, "%"),
+    "CP": (1, "kW"),
+    "SE": (1, "%"),
+}
+LABELS = {
+    "cooler": {3, 20, 100},
+    "valve": {73, 80, 90, 100},
+    "pump_leakage": {0, 1, 2},
+    "accumulator": {90, 100, 115, 130},
+    "unstable": {0, 1},
+}
+
+
+@dataclass
+class HydraulicCycles:
+    labels: pd.DataFrame
+    signals: dict[str, np.ndarray]
+
+
+def load(directory: Path, *, expected_cycles: int = 2205) -> HydraulicCycles:
+    labels = pd.read_csv(directory / "profile.txt", sep="\t", header=None)
+    if labels.shape != (expected_cycles, len(LABELS)):
+        raise ValueError(f"Invalid profile dimensions: {labels.shape}")
+    labels.columns = list(LABELS)
+    labels.index = pd.RangeIndex(1, len(labels) + 1, name="cycle_id")
+    for name, allowed in LABELS.items():
+        if not labels[name].isin(allowed).all():
+            raise ValueError(f"Invalid {name} labels")
+    signals = {}
+    for channel, (hz, _) in CHANNELS.items():
+        matrix = pd.read_csv(directory / f"{channel}.txt", sep="\t", header=None)
+        if matrix.shape != (len(labels), hz * 60):
+            raise ValueError(f"{channel} does not match the expected cycle grid: {matrix.shape}")
+        signals[channel] = matrix.to_numpy(dtype=np.float64)
+    return HydraulicCycles(labels, signals)
+
+
+def inspect(directory: Path) -> dict:
+    cycles = load(directory)
+    return {
+        "records": len(cycles.labels),
+        "dimensions": {name: list(values.shape) for name, values in cycles.signals.items()},
+        "missing": {name: int(np.isnan(values).sum()) for name, values in cycles.signals.items()},
+        "label_counts": {
+            name: {str(key): int(value) for key, value in column.value_counts().items()}
+            for name, column in cycles.labels.items()
+        },
+    }
+
+
+if __name__ == "__main__":
+    print(acquire_zip("hydraulic", URL, inspect))
