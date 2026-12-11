@@ -1,0 +1,1 @@
+"""SealGuard application package."""
