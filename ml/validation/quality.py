@@ -54,17 +54,27 @@ def check_tabular(frame: pd.DataFrame, quality: Quality) -> None:
 def check_hydraulic(cycles: hydraulic.HydraulicCycles, quality: Quality) -> None:
     quality.records = len(cycles.labels)
     for name, matrix in cycles.signals.items():
-        invalid = ~np.isfinite(matrix)
-        quality.missing[name] = int(np.isnan(matrix).sum())
-        if invalid.any():
-            quality.invalid.update(np.flatnonzero(invalid.any(axis=1)).tolist())
-            quality.errors.append(f"{name} has nonfinite samples")
-        if np.ptp(matrix, axis=1).max() == 0:
-            quality.warnings.append(f"{name} is constant within every cycle")
-        steps = np.abs(np.diff(matrix, axis=1))
-        typical = np.nanmedian(steps)
-        if typical > 0 and np.nanmax(steps) > 100 * typical:
-            quality.warnings.append(f"{name} has jumps above 100 times its median step")
+        missing = 0
+        constant = True
+        jump = False
+        for start in range(0, len(matrix), 32):
+            block = matrix[start : start + 32]
+            missing += int(np.isnan(block).sum())
+            invalid = ~np.isfinite(block).all(axis=1)
+            quality.invalid.update((start + np.flatnonzero(invalid)).tolist())
+            valid = block[~invalid]
+            if len(valid):
+                constant &= bool((np.ptp(valid, axis=1) == 0).all())
+                steps = np.abs(np.diff(valid, axis=1))
+                typical = np.median(steps)
+                jump |= bool(typical > 0 and steps.max() > 100 * typical)
+            if invalid.any() and f"{name} has nonfinite samples" not in quality.errors:
+                quality.errors.append(f"{name} has nonfinite samples")
+        quality.missing[name] = missing
+        if constant:
+            quality.warnings.append(f"{name} is constant within every finite cycle")
+        if jump:
+            quality.warnings.append(f"{name} has jumps above 100 times a block median step")
 
 
 def check_visual(samples: list[visual.Sample], quality: Quality) -> None:
