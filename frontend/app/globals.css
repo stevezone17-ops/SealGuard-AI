@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #14212a;
+  --muted: #52616a;
+  --line: #d4dee2;
+  --paper: #fff;
+  --canvas: #eef3f4;
+  --accent: #00655e;
+  --accent-light: #bce6df;
+}
+
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: system-ui, sans-serif; }
+a { text-decoration: underline; text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid #058f81; outline-offset: 4px; }
+.shell { width: min(100% - 2rem, 74rem); margin-inline: auto; }
+.topbar { background: var(--ink); color: white; }
+.topbar nav { min-height: 4rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding-block: .75rem; }
+.brand { font-weight: 750; letter-spacing: -.025em; text-decoration: none; }
+.panel { background: var(--paper); border: 1px solid var(--line); padding: 1.25rem; }
