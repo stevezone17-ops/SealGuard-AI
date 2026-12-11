@@ -37,7 +37,7 @@ class HydraulicCycles:
     signals: dict[str, np.ndarray]
 
 
-def load(directory: Path, *, expected_cycles: int = 2205) -> HydraulicCycles:
+def load_labels(directory: Path, *, expected_cycles: int = 2205) -> pd.DataFrame:
     labels = pd.read_csv(directory / "profile.txt", sep="\t", header=None)
     if labels.shape != (expected_cycles, len(LABELS)):
         raise ValueError(f"Invalid profile dimensions: {labels.shape}")
@@ -46,13 +46,29 @@ def load(directory: Path, *, expected_cycles: int = 2205) -> HydraulicCycles:
     for name, allowed in LABELS.items():
         if not labels[name].isin(allowed).all():
             raise ValueError(f"Invalid {name} labels")
-    signals = {}
-    for channel, (hz, _) in CHANNELS.items():
-        matrix = pd.read_csv(directory / f"{channel}.txt", sep="\t", header=None)
-        if matrix.shape != (len(labels), hz * 60):
-            raise ValueError(f"{channel} does not match the expected cycle grid: {matrix.shape}")
-        signals[channel] = matrix.to_numpy(dtype=np.float64)
-    return HydraulicCycles(labels, signals)
+    return labels
+
+
+def load_channel(directory: Path, channel: str, count: int) -> np.ndarray:
+    width = CHANNELS[channel][0] * 60
+    values = np.empty((count, width))
+    with (directory / f"{channel}.txt").open(encoding="ascii") as stream:
+        rows = 0
+        for rows, line in enumerate(stream, start=1):
+            cells = line.rstrip("\r\n").split("\t")
+            if rows > count or len(cells) != width:
+                raise ValueError(f"{channel} does not match the expected cycle grid")
+            values[rows - 1] = [float(cell) if cell else np.nan for cell in cells]
+        if rows != count:
+            raise ValueError(f"{channel} does not match the expected cycle grid")
+    return values
+
+
+def load(directory: Path, *, expected_cycles: int = 2205) -> HydraulicCycles:
+    labels = load_labels(directory, expected_cycles=expected_cycles)
+    return HydraulicCycles(
+        labels, {channel: load_channel(directory, channel, len(labels)) for channel in CHANNELS}
+    )
 
 
 def inspect(directory: Path) -> dict:
