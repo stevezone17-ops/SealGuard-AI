@@ -1,3 +1,4 @@
 -r requirements.txt
-xgboost==3.0.2
+xgboost-cpu==3.0.2; platform_system == 'Linux'
+xgboost==3.0.2; platform_system != 'Linux'
 joblib==1.6.0

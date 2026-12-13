@@ -30,6 +30,15 @@ See the [acquisition guide](docs/DATASET_ACQUISITION_GUIDE.md),
 [preprocessing commands](docs/DATA_PREPROCESSING_GUIDE.md) and
 [engineering record](docs/PHASE_2_COMPLETION.md).
 
+## Phase 3
+
+The dashboard provides local predictions from frozen AI4I and supported
+hydraulic benchmark models. It displays actual held-out performance and
+available model explanations. Generate a local model registry using the
+[training and evaluation guide](docs/ML_TRAINING_GUIDE.md). See the
+[measured comparison](docs/MODEL_COMPARISON.md) and
+[model limitations](docs/MODEL_LIMITATIONS.md).
+
 ## Windows quick start
 
 Use Python 3.12 and Node.js 22 LTS. From the repository root, run:
