@@ -39,3 +39,4 @@ if __name__ == "__main__":
     report = inspect_images(root / "raw" / "mvtec")
     write_json(root / "reports" / "vision-quality.json", report)
     print(report)
+    raise SystemExit(0 if report["status"] == "validated" else 2)

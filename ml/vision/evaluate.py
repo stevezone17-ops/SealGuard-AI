@@ -1,12 +1,14 @@
 """Freeze a development artifact and evaluate once on the official partition."""
 
 import argparse
+import hashlib
 import json
 import re
 import time
 
 import numpy as np
 import torch
+from matplotlib.figure import Figure
 from ml.datasets.acquisition import sha256
 from ml.datasets.registry import data_root, write_json
 from ml.datasets.visual import load
@@ -19,6 +21,9 @@ from ml.vision.patchcore import PatchCore
 from ml.vision.quality import inspect_images
 from PIL import Image
 from sklearn.metrics import (
+    ConfusionMatrixDisplay,
+    PrecisionRecallDisplay,
+    RocCurveDisplay,
     average_precision_score,
     confusion_matrix,
     f1_score,
@@ -81,7 +86,11 @@ def evaluate(root, identifier):
     quality = inspect_images(source)
     if quality["status"] != "validated":
         raise ValueError("Image validation required")
-    samples = [s for s in load(source) if s.split == "test"]
+    indexed = load(source)
+    training = [(s.identifier, s.digest) for s in indexed if s.split == "train"]
+    if hashlib.sha256(repr(training).encode()).hexdigest() != card["training_sha256"]:
+        raise ValueError("Development image collection changed")
+    samples = [s for s in indexed if s.split == "test"]
     resolution = card["config"]["resolution"]
     dataset = VisualDataset(samples, "test", resolution)
     scores, truth, fields, masks, latency = [], [], [], [], []
@@ -126,6 +135,28 @@ def evaluate(root, identifier):
         result.update(
             pixel_metrics(np.concatenate(masks), np.concatenate(fields), card["pixel_threshold"])
         )
+    for name, display in (("roc", RocCurveDisplay), ("precision-recall", PrecisionRecallDisplay)):
+        figure = Figure()
+        display.from_predictions(truth, scores, ax=figure.subplots())
+        figure.savefig(path / f"{name}.png")
+    figure = Figure()
+    ConfusionMatrixDisplay.from_predictions(truth, decisions, ax=figure.subplots())
+    figure.savefig(path / "confusion.png")
+    figure = Figure()
+    axes = figure.subplots()
+    for label in (False, True):
+        axes.hist(
+            np.asarray(scores)[np.asarray(truth) == label],
+            alpha=0.6,
+            label="Anomaly" if label else "Normal",
+        )
+    axes.legend()
+    axes.set_xlabel("Anomaly score")
+    figure.savefig(path / "scores.png")
+    write_json(
+        path / "errors.json",
+        [s.identifier for i, s in enumerate(samples) if decisions[i] != truth[i]],
+    )
     write_json(path / "evaluation.json", result)
     return result
 

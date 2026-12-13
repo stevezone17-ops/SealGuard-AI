@@ -37,7 +37,8 @@ def develop(root, family, resolution=128, epochs=5):
         raise ValueError("Resolution or epoch budget outside supported range")
     config = VisionConfig(resolution=resolution, device="cpu")
     config.initialize()
-    groups = partitions(training_samples(root))
+    samples = training_samples(root)
+    groups = partitions(samples)
     batches = {
         s: loader(VisualDataset(groups[s], s, resolution), config.batch_size)
         for s in ("train", "validation")
@@ -81,6 +82,9 @@ def develop(root, family, resolution=128, epochs=5):
         "epochs_budget": epochs,
         "split_sha256": hashlib.sha256(repr(assignment).encode()).hexdigest(),
         "artifact_sha256": sha256(path),
+        "training_sha256": hashlib.sha256(
+            repr([(s.identifier, s.digest) for s in samples]).encode()
+        ).hexdigest(),
         "seconds": time.monotonic() - started,
         "bytes": path.stat().st_size,
         "threshold": threshold,
