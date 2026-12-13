@@ -18,13 +18,13 @@ def inventory() -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-def load_model(identifier: str, metadata: dict):
+def load_model(identifier: str, metadata: dict, *, root: Path | None = None):
     if not identifier.replace("-", "").isalnum():
         raise ValueError("Invalid model identifier")
     digest = metadata["artifact_sha256"]
     if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
         raise ValueError("Invalid model digest")
-    path = directory() / f"{identifier}-{digest}.joblib"
+    path = (root or directory()) / f"{identifier}-{digest}.joblib"
     contents = path.read_bytes()
     if hashlib.sha256(contents).hexdigest() != digest:
         raise ValueError("Model artifact checksum mismatch")
