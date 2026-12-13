@@ -11,3 +11,19 @@ acquisition, validation, processing, available record count, readiness
 and known limitation. Missing or invalid manifests yield unavailable
 status and a null record count. Set `SEALGUARD_DATA_ROOT` when serving
 manifests from a custom directory.
+
+## Benchmark predictions
+
+Browse `GET /api/v1/models`, `GET /api/v1/models/status` and
+`GET /api/v1/models/{model_id}` for local registry metadata. The inventory
+includes held-out confusion matrices where available.
+
+Use `POST /api/v1/predictions/ai4i` and `POST /api/v1/predictions/anomaly`
+with product type and the documented temperature (K), rotational speed
+(rpm), torque (Nm) and tool wear (min) fields. The anomaly endpoint uses
+the AI4I detector and reports a statistical novelty score.
+
+Use `GET /api/v1/models/hydraulic/samples` for allowed validation cycle IDs
+and `POST /api/v1/predictions/hydraulic` with `model` and `cycle_id`.
+Cooler and accumulator evaluation results are visible in model
+performance. Prediction for those targets is unavailable.
