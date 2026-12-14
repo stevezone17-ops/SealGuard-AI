@@ -35,8 +35,8 @@ def training_samples(root):
 def develop(root, family, resolution=128, epochs=5):
     if resolution not in {128, 224, 256} or not 1 <= epochs <= 20:
         raise ValueError("Resolution or epoch budget outside supported range")
-    config = VisionConfig(resolution=resolution, device="cpu")
-    config.initialize()
+    config = VisionConfig(resolution=resolution, device="auto")
+    device = config.initialize()
     samples = training_samples(root)
     groups = partitions(samples)
     batches = {
@@ -52,11 +52,11 @@ def develop(root, family, resolution=128, epochs=5):
         model = OrientationCNN() if family == "cnn" else Autoencoder()
         history = fit(model, batches["train"], batches["validation"], config, path, epochs)
     elif family == "patchcore":
-        model = PatchCore(FrozenFeatures())
+        model = PatchCore(FrozenFeatures()).to(device)
         model.build(batches["train"])
     elif family == "features":
-        model = FrozenFeatures()
-        reference = torch.cat([model.embedding(b["image"]) for b in batches["train"]])
+        model = FrozenFeatures().to(device)
+        reference = torch.cat([model.embedding(b["image"].to(device)) for b in batches["train"]])
         model.register_buffer("reference", reference)
     else:
         raise ValueError("Unknown visual architecture")
@@ -65,7 +65,7 @@ def develop(root, family, resolution=128, epochs=5):
     values, pixel_maxima = [], []
     with torch.inference_mode():
         for batch in batches["validation"]:
-            image = batch["image"]
+            image = batch["image"].to(device)
             scores = (
                 feature_distance(model.embedding(image), model.reference)
                 if family == "features"
@@ -78,6 +78,7 @@ def develop(root, family, resolution=128, epochs=5):
     threshold = normal_threshold(values)
     result = {
         "family": family,
+        "execution_device": str(device),
         "config": asdict(config),
         "epochs_budget": epochs,
         "split_sha256": hashlib.sha256(repr(assignment).encode()).hexdigest(),

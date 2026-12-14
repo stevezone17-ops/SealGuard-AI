@@ -1,7 +1,27 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { existsSync } from "node:fs";
+
+test("renders a genuine local benchmark inspection", async ({page, request}) => {
+  const sample = "../data/raw/mvtec/metal_nut/test/bent/000.png";
+  const inventory = await request.get("/api/vision/models");
+  const {models} = await inventory.json();
+  test.skip(!existsSync(sample) || !models.includes("autoencoder-224-5"),
+    "Requires the local benchmark and evaluated autoencoder");
+  await page.goto("/dashboard/visual-inspection");
+  await page.getByLabel("Inspection model").selectOption("autoencoder-224-5");
+  await page.getByLabel("Drop an image or select a file").setInputFiles(sample);
+  await page.getByRole("button", {name:"Inspect image"}).click();
+  await expect(page.getByText("Anomaly score", {exact:true})).toBeVisible({timeout:60000});
+  await expect(page.getByAltText("Model anomaly heatmap")).toBeVisible();
+  await expect(page.getByAltText("Thresholded anomaly mask")).toBeVisible();
+  await page.getByLabel("Overlay opacity").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByAltText("Model anomaly heatmap")).toHaveCSS("opacity", "0.5");
+});
 
 test("reviews a local image while benchmark evaluation is pending", async ({page}) => {
+  await page.route("**/api/vision/models", route => route.fulfill({json:{models:[]}}));
   await page.goto("/dashboard/visual-inspection");
   await expect(page.getByRole("status").filter({hasText:"Model unavailable"})).toBeVisible();
   const file = page.getByLabel("Drop an image or select a file");

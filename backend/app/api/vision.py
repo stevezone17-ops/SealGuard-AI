@@ -95,10 +95,10 @@ def inspect_bytes(request, payload, identifier):
             else "No anomaly detected by model",
             "latency_ms": (time.perf_counter() - started) * 1000,
             "regions": [],
-            "limitations": "Metal nut benchmark only. Seal inspection is unvalidated.",
+            "limitations": "Research benchmark only. Seal inspection is unvalidated.",
         }
         if field is not None:
-            mapped = restore(field, image.size, res)
+            mapped = restore(field, image.size, res, card["smoothing_sigma"])
             mask, boxes = regions(mapped, card["pixel_threshold"])
             explanation = explain(image, mapped, max(card["pixel_threshold"], 1e-8), card["family"])
             result.update(

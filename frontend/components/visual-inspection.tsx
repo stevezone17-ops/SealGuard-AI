@@ -23,7 +23,7 @@ export function VisualInspection() {
       if (!response.ok) throw Error();
       const data = await response.json();
       setModels(data.models);
-      setModel(data.models[0] ?? "");
+      setModel(data.models.length === 1 ? data.models[0] : "");
       setMessage(data.models.length ? "" : "Model unavailable. Benchmark evaluation is pending.");
     }).catch(() => setMessage("Inspection service unavailable."));
   }, []);
@@ -63,7 +63,7 @@ export function VisualInspection() {
     xhr.send(file);
   }
   return <section className="panel vision-workspace">
-    <p>Benchmark domain · Metal nuts. Rubber seal inspection is unvalidated.</p>
+    <p>Benchmark domain · MVTec AD metal_nut. Rubber seal inspection is unvalidated.</p>
     <label onDragOver={e => e.preventDefault()} onDrop={e => {
       e.preventDefault(); select(e.dataTransfer.files[0]);
     }}>Drop an image or select a file
@@ -72,6 +72,7 @@ export function VisualInspection() {
     </label>
     {models.length > 0 && <label>Inspection model <select value={model} disabled={busy}
       onChange={e => {setResult(undefined); setModel(e.target.value);}}>
+      <option value="" disabled>Choose a benchmark model</option>
       {models.map(id => <option key={id}>{id}</option>)}</select></label>}
     <button type="button" disabled={busy || !file || !model} onClick={inspect}>Inspect image</button>
     <p role="status">{message || result?.decision}</p>
