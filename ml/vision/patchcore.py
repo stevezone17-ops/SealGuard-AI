@@ -22,7 +22,7 @@ class PatchCore(nn.Module):
         for batch in loader:
             if any(label != "good" for label in batch["defect"]):
                 raise ValueError("Non-normal reference")
-            grid = self.features(batch["image"])
+            grid = self.features(batch["image"].to(self.bank.device))
             rows = grid.permute(0, 2, 3, 1).reshape(-1, grid.size(1)).cpu()
             total += len(rows)
             bank = rows if bank is None else torch.cat((bank, rows))
@@ -31,7 +31,9 @@ class PatchCore(nn.Module):
             bank = bank[indices]
         if bank is None:
             raise ValueError("Empty training partition")
-        self.bank = bank[: max(self.neighbors, int(total * self.ratio))].contiguous()
+        self.bank = (
+            bank[: max(self.neighbors, int(total * self.ratio))].contiguous().to(self.bank.device)
+        )
 
     @torch.inference_mode()
     def anomaly_map(self, image):
