@@ -61,7 +61,6 @@ See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md). Original projec
 
 The dashboard includes image upload, original-image preview and visual anomaly
 inspection backed by a local evaluated model. On a fresh checkout it reports
-model unavailability. The selected MVTec metal_nut benchmark requires manual
-publisher acquisition. Industrial training and evaluation are pending.
+model unavailability. Four research models were evaluated on the official MVTec AD metal_nut split. See the benchmark report for measured performance and limitations.
 See [the engineering record](docs/PHASE_4_COMPLETION.md) and
 [Windows startup, training and evaluation commands](docs/VISION_TRAINING_GUIDE.md).

@@ -1,10 +1,10 @@
 # Phase 4 engineering record
 
-## Status
+## Initial implementation status
 
 The software supports normal-only training, frozen evaluation and local
-image inspection. Full Phase 4 acceptance remains blocked on licensed
-images and measured performance. Phase 5 readiness is pending. This
+image inspection. At the original PR milestone, full Phase 4 acceptance was blocked on licensed
+images and measured performance. This
 independent portfolio has no company-specific validation.
 
 | Readiness item | Observed state |
@@ -56,3 +56,48 @@ records unavailable metrics. The [architecture](VISION_ARCHITECTURE.md),
 describe the implementation and scientific scope. Full native-resolution
 pixel ranking allocates memory proportional to all test pixels. Peak RAM
 and runtime for the publisher collection remain unmeasured.
+
+## Official benchmark follow-up
+
+PR #4 was merged at b7a94dc. PR #5 carries the real-data milestones.
+The official archive was supplied after publisher registration and passed
+integrity checks. All 335 images, including 93 matched masks, passed local
+validation at 700 × 700 RGB source resolution. The training and test split
+remained 220 and 115 images. The benchmark is licensed CC BY-NC-SA 4.0.
+See [provenance and counts](VISUAL_DATASET_ACQUISITION.md).
+
+Four frozen candidates were evaluated on the full official test split.
+Development used 176/44 normal images, a fixed seed, and the CPU runtime.
+Sampled process RSS reached about 342 MiB for the orientation CNN and 294 MiB
+for the 224-pixel autoencoder. Peak process memory was not sampled for the
+two frozen feature methods. [Development selection](VISUAL_BENCHMARK_SELECTION.md)
+and [held-out results](VISUAL_MODEL_COMPARISON.md) record cutoffs, timing,
+artifact hashes, class results and measured limitations.
+
+The local evaluated models are discoverable through the versioned API and
+dashboard. The UI identifies the MVTec AD metal_nut benchmark and requires
+explicit model selection when several candidates are installed. PNG heatmaps
+and masks are kept local. The original archive and trained artifacts are
+outside Git.
+
+The Phase 4 research benchmark and software integration are complete.
+Phase 5 can be considered for research engineering after explicit approval.
+Rubber seal validation and production readiness remain pending. The poor
+binary localization overlap and observed false negatives limit operational use.
+
+| Follow-up push | Scope | Verified commit |
+| ---: | --- | --- |
+| 1 | Official acquisition and validation | 4918509 |
+| 2 | Actual model fitting and device selection | a45b94f |
+| 3 | Development selection and freeze | a9b0fd1 |
+| 4 | Official held-out evaluation | 209e5c8 |
+| 5 | Evaluated model API and dashboard | 8701646 |
+| 6 | Final verification and report | Enclosing commit |
+
+Final local verification passed 43 ML tests, 13 backend tests, 9 frontend
+unit tests and 8 desktop/mobile browser tests, including accessibility and
+genuine image upload. Ruff lint and format, ESLint, TypeScript, and the
+production build passed. A direct PatchCore upload returned score 0.885934
+against cutoff 0.780592, with a 700 × 700 heatmap and mask.
+
+[Follow-up PR](https://github.com/stevezone17-ops/SealGuard-AI/pull/5)
