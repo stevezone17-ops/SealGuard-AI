@@ -11,6 +11,7 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
     data_root: Path = Path(__file__).resolve().parents[3] / "data"
+    mqtt_enabled: bool = False
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
     @field_validator("cors_origins")
