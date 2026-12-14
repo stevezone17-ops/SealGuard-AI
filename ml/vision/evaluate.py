@@ -15,8 +15,9 @@ from ml.datasets.visual import load
 from ml.vision.autoencoder import Autoencoder
 from ml.vision.cnn import OrientationCNN
 from ml.vision.data import VisualDataset
+from ml.vision.explain import explain
 from ml.vision.features import FrozenFeatures, feature_distance
-from ml.vision.localization import pixel_metrics, restore
+from ml.vision.localization import PixelHistogram, regions, restore
 from ml.vision.patchcore import PatchCore
 from ml.vision.quality import inspect_images
 from PIL import Image
@@ -93,7 +94,9 @@ def evaluate(root, identifier):
     samples = [s for s in indexed if s.split == "test"]
     resolution = card["config"]["resolution"]
     dataset = VisualDataset(samples, "test", resolution)
-    scores, truth, fields, masks, latency = [], [], [], [], []
+    scores, truth, latency = [], [], []
+    pixels = PixelHistogram(card["pixel_threshold"])
+    examples = set()
     for index, sample in enumerate(samples):
         image = dataset[index]["image"].unsqueeze(0)
         start = time.perf_counter()
@@ -102,12 +105,21 @@ def evaluate(root, identifier):
         truth.append(sample.defect != "good")
         scores.append(score)
         if field is not None:
-            fields.append(restore(field, sample.dimensions, resolution).ravel())
+            mapped = restore(field, sample.dimensions, resolution, card["smoothing_sigma"])
             mask = np.zeros(sample.dimensions[::-1], dtype=bool)
             if sample.mask:
                 with Image.open(sample.mask) as target:
                     mask = np.asarray(target) != 0
-            masks.append(mask.ravel())
+            pixels.add(mask, mapped)
+            if sample.defect not in examples:
+                examples.add(sample.defect)
+                with Image.open(sample.image) as original:
+                    visualization = explain(
+                        original, mapped, max(card["pixel_threshold"], 1e-8), card["family"]
+                    )
+                visualization["heatmap"].save(path / f"{sample.defect}-heatmap.png")
+                region, _ = regions(mapped, card["pixel_threshold"])
+                Image.fromarray(region).save(path / f"{sample.defect}-mask.png")
     decisions = np.asarray(scores) > card["threshold"]
     tn, fp, fn, tp = confusion_matrix(truth, decisions, labels=[False, True]).ravel()
     result = {
@@ -131,10 +143,8 @@ def evaluate(root, identifier):
             for label in sorted({s.defect for s in samples})
         },
     }
-    if fields:
-        result.update(
-            pixel_metrics(np.concatenate(masks), np.concatenate(fields), card["pixel_threshold"])
-        )
+    if examples:
+        result.update(pixels.metrics())
     for name, display in (("roc", RocCurveDisplay), ("precision-recall", PrecisionRecallDisplay)):
         figure = Figure()
         display.from_predictions(truth, scores, ax=figure.subplots())
@@ -164,4 +174,8 @@ def evaluate(root, identifier):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("identifier")
-    print(evaluate(data_root(), parser.parse_args().identifier))
+    identifier = parser.parse_args().identifier
+    root = data_root()
+    if not (directory(root, identifier) / "frozen.json").is_file():
+        parser.error("Freeze the configuration with python -m ml.vision.freeze first")
+    print(evaluate(root, identifier))
