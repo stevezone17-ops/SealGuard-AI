@@ -2,12 +2,13 @@ import asyncio
 import json
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 from app.schemas.telemetry import SENSORS
 from app.services.mqtt import MQTTTransport
 from app.services.telemetry import Ingestion
+from app.services.telemetry_store import TelemetryStore, statistics
 
 router = APIRouter(prefix="/api/v1/iot", tags=["iot"])
 
@@ -15,6 +16,10 @@ router = APIRouter(prefix="/api/v1/iot", tags=["iot"])
 @asynccontextmanager
 async def iot_runtime(app):
     service = app.state.iot
+    settings = app.state.settings
+    if settings.environment != "test":
+        service.repository = TelemetryStore(settings.data_root / "iot" / "telemetry.sqlite3")
+        service.repository.prune(settings.iot_retention_days)
     loop = asyncio.get_running_loop()
     transport = None
     if app.state.settings.mqtt_enabled:
@@ -96,3 +101,38 @@ async def stream(request: Request):
 def install_iot(app):
     app.state.iot = Ingestion()
     app.include_router(router)
+
+
+@router.get("/runs")
+def runs(request: Request):
+    repository = request.app.state.iot.repository
+    return {"runs": repository.runs() if repository else []}
+
+
+@router.get("/assets/{asset_id}/telemetry")
+def history(
+    request: Request,
+    asset_id: str,
+    sensor: str,
+    minutes: int = Query(60, ge=1, le=1440),
+    limit: int = Query(500, ge=1, le=1000),
+    before: str | None = Query(None, max_length=80),
+):
+    if sensor not in SENSORS:
+        raise HTTPException(422)
+    repository = request.app.state.iot.repository
+    try:
+        events, cursor = (
+            repository.query(asset_id, sensor, minutes, limit, before) if repository else ([], None)
+        )
+    except ValueError:
+        raise HTTPException(422) from None
+    return {"events": events, "before": cursor}
+
+
+@router.get("/assets/{asset_id}/statistics")
+def summarize(
+    request: Request, asset_id: str, sensor: str, minutes: int = Query(60, ge=1, le=1440)
+):
+    events = history(request, asset_id, sensor, minutes, 1000, None)["events"]
+    return {"unit": SENSORS[sensor][1], **statistics(events)}
