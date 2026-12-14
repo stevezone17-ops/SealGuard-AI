@@ -94,3 +94,11 @@ a { text-decoration: underline; text-underline-offset: .2em; }
   .dashboard-nav { display: grid; position: sticky; top: 1rem; border-left: 3px solid var(--accent); }
   .dashboard-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.vision-workspace { display: grid; gap: 1rem; padding: 1.25rem; }
+.vision-workspace label { display: grid; gap: .5rem; }
+.vision-workspace button { justify-self: start; }
+.vision-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.vision-images figure { margin: 0; min-width: 0; }
+.vision-images img { display: block; width: 100%; height: auto; }
+.vision-overlay { position: relative; }
+.vision-overlay img + img { position: absolute; inset: 0; }

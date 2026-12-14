@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs, Panel, StatusBadge } from "../../../components/dashboard-panel";
 import { BenchmarkModule } from "../../../components/benchmark-module";
 import { dashboardModules } from "../../../lib/modules";
+import { VisualInspection } from "../../../components/visual-inspection";
 
 export function generateStaticParams() {
   return dashboardModules.map(({ id }) => ({ module: id }));
@@ -18,9 +19,9 @@ export default async function ModulePage({ params }: { params: Promise<{ module:
       <Breadcrumbs page={entry.name} />
       <header className="dashboard-header">
         <h1>{entry.name}</h1>
-        <StatusBadge state={live ? "implemented" : "planned"} />
+        <StatusBadge state={live || module === "visual-inspection" ? "implemented" : "planned"} />
       </header>
-      {live ? <BenchmarkModule module={module} /> : <div className="dashboard-panels">
+      {module === "visual-inspection" ? <VisualInspection /> : live ? <BenchmarkModule module={module} /> : <div className="dashboard-panels">
         <Panel title="Module scope"><p>{entry.description}</p></Panel>
         <Panel title="Development prerequisite"><p>{entry.prerequisite}</p></Panel>
       </div>}

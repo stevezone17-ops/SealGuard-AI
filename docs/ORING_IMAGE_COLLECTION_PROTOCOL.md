@@ -22,3 +22,8 @@ handling. Wear task-appropriate PPE and follow local contamination procedures.
 
 Version the manifest, images and annotations together. Record hashes and
 keep the raw files immutable. Capture and release are pending.
+
+For each annotation revision, link the specimen and image digest, annotator,
+independent reviewer, review date, rights record and native-resolution mask
+digest. Mark unknown lots explicitly. Only reviewed images with documented
+usage rights are eligible for model development.

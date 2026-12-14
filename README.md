@@ -57,3 +57,11 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/test.ps1 -
 See the [development guide](docs/10_DEVELOPMENT_GUIDE.md) for manual Windows, Linux and macOS commands. Research begins with the [industrial overview](docs/02_INDUSTRIAL_RESEARCH.md) and [dataset assessment](docs/04_DATASET_RESEARCH.md). See the [architecture](docs/05_SYSTEM_ARCHITECTURE.md) and [Phase 1 milestone record](docs/PHASE_1_COMPLETION.md) for implementation and verification details.
 
 See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md). Original project code is licensed under [MIT](LICENSE).
+## Phase 4 visual inspection status
+
+The dashboard includes image upload, original-image preview and visual anomaly
+inspection backed by a local evaluated model. On a fresh checkout it reports
+model unavailability. The selected MVTec metal_nut benchmark requires manual
+publisher acquisition. Industrial training and evaluation are pending.
+See [the engineering record](docs/PHASE_4_COMPLETION.md) and
+[Windows startup, training and evaluation commands](docs/VISION_TRAINING_GUIDE.md).

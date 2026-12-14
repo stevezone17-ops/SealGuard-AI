@@ -1,0 +1,3 @@
+# Local visual model registry
+
+Each run under data/models/vision has an architecture, resolution and epoch identifier. development.json records source-training and split fingerprints, model SHA-256, training duration, artifact size, configuration, thresholds and validation history. frozen.json fixes these values and smoothing before test evaluation. evaluation.json adds the evaluated dataset fingerprint, license, native pixel and image metrics and median scoring latency. Serving loads trusted local state dictionaries with weights_only and checks model bytes against both records. Inspect local plots and error identifiers for failure analysis. Benchmark suitability requires human review.

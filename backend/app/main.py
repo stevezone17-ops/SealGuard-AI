@@ -12,6 +12,7 @@ from starlette.middleware.cors import CORSMiddleware
 from app.api.datasets import router as datasets_router
 from app.api.predictions import router as predictions_router
 from app.api.system import router
+from app.api.vision import router as vision_router
 from app.core.config import Settings
 from app.schemas.system import ErrorResponse
 from app.services.system import API_VERSION
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(router)
     app.include_router(datasets_router)
     app.include_router(predictions_router)
+    app.include_router(vision_router)
 
     @app.middleware("http")
     async def identify_request(
