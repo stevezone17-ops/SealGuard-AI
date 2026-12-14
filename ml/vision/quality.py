@@ -1,5 +1,6 @@
 """Validate local image content and report benchmark readiness."""
 
+import json
 from collections import Counter
 
 import numpy as np
@@ -38,5 +39,15 @@ if __name__ == "__main__":
     root = data_root()
     report = inspect_images(root / "raw" / "mvtec")
     write_json(root / "reports" / "vision-quality.json", report)
+    manifest_path = root / "reports" / "mvtec.json"
+    if manifest_path.is_file() and report["status"] != "unavailable":
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("sha256") == report["sha256"]:
+            manifest.update(
+                version="ad-1",
+                validation="passed" if report["status"] == "validated" else "failed",
+                processing="complete" if report["status"] == "validated" else "pending",
+            )
+            write_json(manifest_path, manifest)
     print(report)
     raise SystemExit(0 if report["status"] == "validated" else 2)

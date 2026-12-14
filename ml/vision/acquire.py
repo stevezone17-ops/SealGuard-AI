@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
 from ml.datasets.acquisition import sha256
-from ml.datasets.registry import data_root, write_json
+from ml.datasets.registry import data_root, datasets, write_json
 from ml.datasets.visual import index_digest, load
 
 
@@ -47,7 +47,8 @@ def import_archive(archive: Path, root: Path, expected: str | None = None):
         samples = load(stage)
         report = {
             "id": "mvtec",
-            "version": "MVTec AD metal_nut",
+            "version": datasets()["mvtec"]["version"],
+            "categories": ["metal_nut"],
             "source": "https://www.mvtec.com/research-teaching/datasets/mvtec-ad",
             "license": "CC BY-NC-SA 4.0",
             "archive_sha256": digest,
