@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.core.database import Database
-from app.core.schema import telemetry, workspaces
+from app.core.schema import alert_events, alerts, snapshots, telemetry, workspaces
 from app.schemas.telemetry import ReceivedTelemetry
 from app.services.import_sqlite import import_telemetry
 from app.services.postgres_telemetry import PostgresTelemetry
@@ -32,6 +32,17 @@ def test_readonly_sqlite_import_deduplicates(tmp_path):
     try:
         assert import_telemetry(path, target) == (9, 9)
         assert import_telemetry(path, target) == (9, 0)
+        incident = {
+            "id": uuid4().hex,
+            "asset_id": "hydraulic-001",
+            "rule": "pressure",
+            "event_time": datetime.now(UTC),
+            "resolved_at": None,
+        }
+        target.persist_monitor({"hydraulic-001": {"state": "normal"}}, [incident])
+        incident["resolved_at"] = datetime.now(UTC)
+        target.persist_monitor({}, [incident])
+        target.persist_monitor({}, [incident])
         with db.engine.connect() as conn:
             assert (
                 conn.scalar(
@@ -41,6 +52,21 @@ def test_readonly_sqlite_import_deduplicates(tmp_path):
                 )
                 == 9
             )
+            assert (
+                conn.scalar(select(alerts.c.state).where(alerts.c.workspace_id == workspace))
+                == "resolved"
+            )
+            assert (
+                conn.scalar(
+                    select(func.count())
+                    .select_from(alert_events)
+                    .where(alert_events.c.workspace_id == workspace)
+                )
+                == 2
+            )
+            assert conn.scalar(
+                select(snapshots.c.snapshot).where(snapshots.c.workspace_id == workspace)
+            ) == {"state": "normal"}
         assert path.read_bytes() == original
     finally:
         db.close()

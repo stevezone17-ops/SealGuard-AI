@@ -1,7 +1,9 @@
-from sqlalchemy import and_, select
+from uuid import UUID
+
+from sqlalchemy import and_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from app.core.schema import assets, runs, sensors, telemetry
+from app.core.schema import alert_events, alerts, assets, runs, sensors, snapshots, telemetry
 
 
 class PostgresTelemetry:
@@ -72,3 +74,72 @@ class PostgresTelemetry:
                 )
                 inserted += added is not None
         return inserted
+
+    def persist_monitor(self, states, incidents):
+        with self.database.engine.begin() as conn:
+            identities = dict(
+                conn.execute(
+                    select(assets.c.external_id, assets.c.id).where(
+                        assets.c.workspace_id == self.workspace_id
+                    )
+                ).all()
+            )
+            for key, state in states.items():
+                if key in identities:
+                    conn.execute(
+                        snapshots.insert().values(
+                            workspace_id=self.workspace_id, asset_id=identities[key], snapshot=state
+                        )
+                    )
+            for incident in incidents:
+                asset_id = identities.get(incident["asset_id"])
+                if asset_id is None:
+                    continue
+                identifier = UUID(incident["id"])
+                evidence = {
+                    key: value.isoformat() if hasattr(value, "isoformat") else value
+                    for key, value in incident.items()
+                    if key != "acknowledged"
+                }
+                created = conn.scalar(
+                    insert(alerts)
+                    .values(
+                        id=identifier,
+                        workspace_id=self.workspace_id,
+                        asset_id=asset_id,
+                        rule=incident["rule"],
+                        state="open",
+                        evidence=evidence,
+                    )
+                    .on_conflict_do_nothing(index_elements=[alerts.c.id])
+                    .returning(alerts.c.id)
+                )
+                if created:
+                    conn.execute(
+                        alert_events.insert().values(
+                            workspace_id=self.workspace_id,
+                            alert_id=identifier,
+                            action="opened",
+                            details=evidence,
+                        )
+                    )
+                if incident["resolved_at"]:
+                    changed = conn.scalar(
+                        update(alerts)
+                        .where(
+                            alerts.c.id == identifier,
+                            alerts.c.workspace_id == self.workspace_id,
+                            alerts.c.state != "resolved",
+                        )
+                        .values(state="resolved", evidence=evidence)
+                        .returning(alerts.c.id)
+                    )
+                    if changed:
+                        conn.execute(
+                            alert_events.insert().values(
+                                workspace_id=self.workspace_id,
+                                alert_id=identifier,
+                                action="resolved",
+                                details=evidence,
+                            )
+                        )

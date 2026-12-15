@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from threading import BoundedSemaphore
@@ -81,8 +82,19 @@ async def iot_runtime(app):
 
 
 async def watch_silence(service):
+    tick = 0
     while True:
         service.alerts.scan(datetime.now(UTC))
+        if tick % 20 == 0 and isinstance(service.repository, PostgresTelemetry):
+            ids = {asset for asset, _ in service.latest}
+            states = {asset: snapshot(service.asset(asset)) for asset in ids}
+            incidents = [dict(row) for row in service.alerts.history.values()]
+            try:
+                await asyncio.to_thread(service.repository.persist_monitor, states, incidents)
+            except Exception:
+                service.counters["monitor_write_error"] += 1
+                logging.getLogger(__name__).warning("Persistent monitor write failed")
+        tick += 1
         await asyncio.sleep(0.25)
 
 
