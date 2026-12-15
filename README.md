@@ -64,3 +64,13 @@ inspection backed by a local evaluated model. On a fresh checkout it reports
 model unavailability. Four research models were evaluated on the official MVTec AD metal_nut split. See the benchmark report for measured performance and limitations.
 See [the engineering record](docs/PHASE_4_COMPLETION.md) and
 [Windows startup, training and evaluation commands](docs/VISION_TRAINING_GUIDE.md).
+
+## Phase 5 industrial IoT
+
+The Digital Twin dashboard displays simulated hydraulic telemetry, sensor
+history and research alerts. From the repository root, run
+`.\scripts\setup.ps1` and `.\scripts\run-iot.ps1`, then open
+http://127.0.0.1:3000/dashboard/digital-twin.
+The optional local MQTT broker uses Docker Compose and environment credentials.
+See the [development guide](docs/IOT_DEVELOPMENT_GUIDE.md) and
+[engineering report](docs/PHASE_5_COMPLETION.md).

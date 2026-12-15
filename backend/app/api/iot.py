@@ -2,12 +2,13 @@ import asyncio
 import json
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
+from threading import BoundedSemaphore
 from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.schemas.telemetry import SENSORS
 from app.services.mqtt import TOPIC, MQTTTransport
@@ -29,9 +30,21 @@ async def iot_runtime(app):
     loop = asyncio.get_running_loop()
     transport = None
     if app.state.settings.mqtt_enabled:
-        transport = MQTTTransport(
-            lambda topic, payload: loop.call_soon_threadsafe(service.enqueue, topic, payload)
-        )
+        pending = BoundedSemaphore(service.queue.maxsize)
+
+        def deliver(topic, payload):
+            try:
+                service.enqueue(topic, payload)
+            finally:
+                pending.release()
+
+        def receive(topic, payload):
+            if not pending.acquire(blocking=False):
+                service.counters["handoff_drop"] += 1
+                return
+            loop.call_soon_threadsafe(deliver, topic, payload)
+
+        transport = MQTTTransport(receive)
         transport.start()
     app.state.iot_transport = transport
     consumer = asyncio.create_task(service.consume())
@@ -53,7 +66,7 @@ async def iot_runtime(app):
 
 @router.get("/status")
 @router.get("/health")
-def status(request: Request):
+async def status(request: Request):
     service = request.app.state.iot
     transport = getattr(request.app.state, "iot_transport", None)
     return {
@@ -68,12 +81,12 @@ def status(request: Request):
 
 
 @router.get("/assets")
-def assets(request: Request):
+async def assets(request: Request):
     return {"assets": sorted({asset for asset, _ in request.app.state.iot.latest})}
 
 
 @router.get("/assets/{asset_id}")
-def asset(request: Request, asset_id: str):
+async def asset(request: Request, asset_id: str):
     records = request.app.state.iot.asset(asset_id)
     if not records:
         raise HTTPException(404)
@@ -81,8 +94,8 @@ def asset(request: Request, asset_id: str):
 
 
 @router.get("/assets/{asset_id}/sensors")
-def sensors(request: Request, asset_id: str):
-    asset(request, asset_id)
+async def sensors(request: Request, asset_id: str):
+    await asset(request, asset_id)
     return {key: {"component": value[0], "unit": value[1]} for key, value in SENSORS.items()}
 
 
@@ -219,10 +232,21 @@ def simulation_status(request: Request):
 
 
 @router.post("/simulation")
-async def control(request: Request, payload: SimulationControl):
+async def control(request: Request):
     app = request.app
     if app.state.settings.environment != "development":
         raise HTTPException(403)
+    if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise HTTPException(415)
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 4096:
+            raise HTTPException(413)
+        body.extend(chunk)
+    try:
+        payload = SimulationControl.model_validate_json(body)
+    except ValidationError:
+        raise HTTPException(422) from None
     simulator = app.state.simulator
     task = app.state.simulation_task
     if payload.action in {"start", "reset"}:

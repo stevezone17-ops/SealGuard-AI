@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
 from app.main import create_app
 from app.services.mqtt import TOPIC
 from app.services.simulator import SimulationConfig, Simulator
@@ -34,3 +35,17 @@ def test_queue_backpressure():
     assert service.enqueue("topic", b"sample")
     assert not service.enqueue("topic", b"sample")
     assert not service.enqueue("topic", bytes(4097))
+
+
+def test_controls_validate_body_and_environment(tmp_path):
+    endpoint = "/api/v1/iot/simulation"
+    app = create_app(Settings(environment="development", data_root=tmp_path))
+    with TestClient(app) as client:
+        assert client.post(endpoint, content="bad").status_code == 415
+        assert client.post(endpoint, json={"action": "bad"}).status_code == 422
+        assert client.post(endpoint, json={"untrusted": "x" * 4096}).status_code == 413
+        assert client.post(endpoint, json={"action": "start"}).json()["state"] == "running"
+        assert client.post(endpoint, json={"action": "pause"}).json()["state"] == "paused"
+        assert client.post(endpoint, json={"action": "reset"}).json()["state"] == "idle"
+    with TestClient(create_app(Settings(environment="test", data_root=tmp_path))) as client:
+        assert client.post(endpoint, json={"action": "start"}).status_code == 403

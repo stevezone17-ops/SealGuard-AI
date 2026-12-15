@@ -2,7 +2,7 @@ name: SealGuard quality gates
 
 on:
   push:
-    branches: [main, feature/phase1-foundation, feature/phase2-data-pipeline, feature/phase3-machine-learning, feature/phase4-visual-inspection]
+    branches: [main, feature/phase1-foundation, feature/phase2-data-pipeline, feature/phase3-machine-learning, feature/phase4-visual-inspection, feature/phase5-industrial-iot-digital-twin]
   pull_request:
     branches: [main]
 
@@ -26,6 +26,23 @@ jobs:
       - run: python -m ruff check .
       - run: python -m ruff format --check .
       - run: python -m pytest -q
+
+  mqtt:
+    runs-on: ubuntu-latest
+    env:
+      SEALGUARD_MQTT_USERNAME: sealguard-ci
+      SEALGUARD_MQTT_PASSWORD: isolated-ci-broker
+      SEALGUARD_TEST_MQTT: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install -r backend/requirements.txt
+      - run: docker compose -f simulation/compose.yml up -d
+      - run: cd backend && python -m pytest -q tests/test_mqtt_integration.py
+      - if: always()
+        run: docker compose -f simulation/compose.yml down
 
   frontend:
     runs-on: ubuntu-latest
