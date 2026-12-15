@@ -1,10 +1,13 @@
 """Bounded PostgreSQL job execution with fenced leases and safe retry."""
 
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import and_, func, or_, select, update
 
+from app.core.config import Settings
+from app.core.database import Database
 from app.core.schema import assets, jobs, telemetry, work_orders
 from app.services.simulator import Scenario, SimulationConfig, Simulator
 
@@ -106,3 +109,17 @@ def run_once(database):
             .values(lease_until=None, **values)
         )
     return True
+
+
+if __name__ == "__main__":
+    url = Settings().database_url
+    if url is None:
+        raise SystemExit("Set SEALGUARD_DATABASE_URL before starting the worker")
+    database = Database(url.get_secret_value())
+    try:
+        while True:
+            time.sleep(0.1 if run_once(database) else 2)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        database.close()

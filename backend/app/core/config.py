@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     data_root: Path = Path(__file__).resolve().parents[3] / "data"
     mqtt_enabled: bool = False
     database_url: SecretStr | None = None
+    embedded_job_worker: bool = True
     iot_workspace_id: UUID | None = None
     iot_allowed_assets: list[str] = []
     iot_silence_seconds: float = Field(default=8, ge=1, le=600)

@@ -20,9 +20,12 @@ class Database:
         )
         self.sessions = sessionmaker(self.engine, expire_on_commit=False)
 
-    def ready(self) -> bool:
+    def ready(self, revision: str | None = None) -> bool:
         try:
             with self.engine.connect() as connection:
+                if revision is not None:
+                    actual = connection.scalar(text("SELECT version_num FROM alembic_version"))
+                    return actual == revision
                 return connection.scalar(text("SELECT 1")) == 1
         except SQLAlchemyError:
             return False

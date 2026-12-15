@@ -80,20 +80,22 @@ def list_workspaces(
     return {"workspaces": [dict(row) for row in rows]}
 
 
+def seed_roles(connection):
+    for role, grants in ROLE_GRANTS.items():
+        connection.execute(insert(roles).values(name=role).on_conflict_do_nothing())
+        for permission in grants:
+            connection.execute(insert(permissions).values(name=permission).on_conflict_do_nothing())
+            connection.execute(
+                insert(role_permissions)
+                .values(role=role, permission=permission)
+                .on_conflict_do_nothing()
+            )
+
+
 @router.post("", status_code=201, dependencies=[Depends(mutation)])
 def create_workspace(request: Request, user: CurrentUser, payload: WorkspaceName):
     with database(request).engine.begin() as connection:
-        for role, grants in ROLE_GRANTS.items():
-            connection.execute(insert(roles).values(name=role).on_conflict_do_nothing())
-            for permission in grants:
-                connection.execute(
-                    insert(permissions).values(name=permission).on_conflict_do_nothing()
-                )
-                connection.execute(
-                    insert(role_permissions)
-                    .values(role=role, permission=permission)
-                    .on_conflict_do_nothing()
-                )
+        seed_roles(connection)
         workspace_id = connection.scalar(
             workspaces.insert().values(name=payload.name).returning(workspaces.c.id)
         )

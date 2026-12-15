@@ -65,7 +65,7 @@ async def iot_runtime(app):
     worker_stopping = asyncio.Event()
     worker = (
         asyncio.create_task(job_worker(app.state.database, worker_stopping))
-        if app.state.database
+        if app.state.database and settings.embedded_job_worker
         else None
     )
     try:
