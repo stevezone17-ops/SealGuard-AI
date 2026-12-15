@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef,useState, type FormEvent } from "react";
+import {AssetFleet} from "./asset-fleet";
 
 export type Row = Record<string, unknown>;
 export type Api = (path:string, method?:string, body?:Row) => Promise<Row>;
@@ -11,7 +12,7 @@ const keys = ["assets","alerts","orders","items","items","jobs"];
 const sensorCodes = ["pressure","flow","fluid_temperature","vibration","ambient_temperature",
   "speed","current","power","leakage_proxy"];
 
-export function WorkspaceRecords({path,role,api}: {path:string;role:string;api:Api}) {
+export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:string;api:Api;onChanged:()=>void}) {
   const [tab,setTab] = useState(0);
   const [rows,setRows] = useState<Row[]>([]);
   const [asset,setAsset] = useState("");
@@ -20,15 +21,18 @@ export function WorkspaceRecords({path,role,api}: {path:string;role:string;api:A
   const [sensorRows,setSensorRows] = useState<Row[]>([]);
   const [message,setMessage] = useState("");
   const configure = ["owner","admin","engineer"].includes(role);
+  const generation=useRef(0);
 
   async function load(index:number) {
+    const ticket=++generation.current;
     setTab(index); setRows([]); setExtra([]); setMessage("Loading…");
     try {
       const result = await api(path + "/" + paths[index]);
+      if(ticket!==generation.current)return;
       const items = result[keys[index]] as Row[];
       setRows(items);
       setMessage(items.length ? "" : "No records yet.");
-    } catch { setMessage("Records could not be loaded."); }
+    } catch { if(ticket===generation.current)setMessage("Records could not be loaded."); }
   }
 
   async function mutate(event:FormEvent<HTMLFormElement>, suffix:string, method="POST") {
@@ -36,6 +40,7 @@ export function WorkspaceRecords({path,role,api}: {path:string;role:string;api:A
     const data = Object.fromEntries(new FormData(event.currentTarget));
     try {
       await api(path+suffix,method,data);
+      onChanged();
       await load(tab);
     } catch { setMessage("The change could not be saved."); }
   }
@@ -52,7 +57,7 @@ export function WorkspaceRecords({path,role,api}: {path:string;role:string;api:A
   }
 
   async function action(suffix:string, method="POST", payload?:Row) {
-    try { await api(path+suffix,method,payload); await load(tab); }
+    try { await api(path+suffix,method,payload); onChanged(); await load(tab); }
     catch { setMessage("The requested action could not be completed."); }
   }
   return <section className="panel iot-pane">
@@ -89,12 +94,12 @@ export function WorkspaceRecords({path,role,api}: {path:string;role:string;api:A
     </form>}
     {tab===5 && configure && <button type="button"
       onClick={()=>void action("/jobs","POST",{kind:"report",idempotency_key:crypto.randomUUID()})}>Queue workspace report</button>}
-    <ul>{rows.map(row=><li key={String(row.id)}>
+    {tab===0 && <AssetFleet rows={rows} onExplore={id=>{
+      setAsset(id);setSensor("");setSensorRows([]);void readAsset("sensors",id);
+    }}/>}
+    <ul>{(tab===0?[]:rows).map(row=><li key={String(row.id)}>
       <details><summary>{String(row.name ?? row.title ?? row.rule ?? row.kind ?? row.id)}</summary>
         <pre>{JSON.stringify(row,null,2)}</pre></details>
-      {tab===0 && <button type="button" onClick={()=>{
-        setAsset(String(row.id)); setSensor(""); setSensorRows([]); void readAsset("sensors",String(row.id));
-      }}>Explore {String(row.name)}</button>}
       {tab===1 && role!=="viewer" && row.state==="open" &&
         <button type="button" onClick={()=>void action("/alerts/"+row.id+"/acknowledge")}>Acknowledge</button>}
       {tab===2 && configure && ["open","in_progress"].includes(String(row.status)) &&

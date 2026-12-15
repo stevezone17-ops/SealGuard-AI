@@ -3,6 +3,7 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {WorkspaceRecords,type Row} from "./workspace-records";
+import {WorkspaceOverview} from "./workspace-overview";
 
 type Workspace = {id:string;name:string;role:string};
 
@@ -21,6 +22,7 @@ export function WorkspaceConsole({email}: {email:string}) {
   const [workspaces,setWorkspaces] = useState<Workspace[]>([]);
   const [id,setId] = useState("");
   const [message,setMessage] = useState("");
+  const [revision,setRevision] = useState(0);
   const workspace = workspaces.find(row=>row.id===id);
 
   const api = useCallback(async (path:string, method="GET", body?:Row) => {
@@ -95,6 +97,8 @@ export function WorkspaceConsole({email}: {email:string}) {
       </details>
       <p role="status">{message}</p>
     </section>
-    {workspace && <WorkspaceRecords key={id} path={"workspaces/"+id} role={workspace.role} api={api}/>}
+    {workspace && <div key={id}><WorkspaceOverview path={"workspaces/"+id} api={api} revision={revision}/>
+      <WorkspaceRecords path={"workspaces/"+id} role={workspace.role} api={api}
+        onChanged={()=>setRevision(value=>value+1)}/></div>}
   </>;
 }

@@ -9,7 +9,7 @@ export function Status({children,state="neutral"}:{children:ReactNode;state?:"ne
 }
 
 export function Metric({label,value,source}:{label:string;value:ReactNode;source:string}) {
-  return <div className="ui-metric"><dt>{label}</dt><dd>{value}</dd><p>{source}</p></div>;
+  return <div className="ui-metric"><dt>{label}</dt><dd>{value}<p>{source}</p></dd></div>;
 }
 
 export function EmptyState({title,children}:{title:string;children?:ReactNode}) {
