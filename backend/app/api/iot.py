@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.schemas.telemetry import SENSORS
+from app.services.jobs import run_once
 from app.services.mqtt import TOPIC, MQTTTransport
 from app.services.postgres_telemetry import PostgresTelemetry
 from app.services.simulator import Scenario, SimulationConfig, Simulator
@@ -61,6 +62,12 @@ async def iot_runtime(app):
     app.state.iot_transport = transport
     consumer = asyncio.create_task(service.consume())
     watchdog = asyncio.create_task(watch_silence(service))
+    worker_stopping = asyncio.Event()
+    worker = (
+        asyncio.create_task(job_worker(app.state.database, worker_stopping))
+        if app.state.database
+        else None
+    )
     try:
         yield
     finally:
@@ -77,6 +84,9 @@ async def iot_runtime(app):
         for task in (consumer, watchdog):
             with suppress(asyncio.CancelledError):
                 await task
+        if worker:
+            worker_stopping.set()
+            await worker
         if app.state.database:
             app.state.database.close()
 
@@ -96,6 +106,17 @@ async def watch_silence(service):
                 logging.getLogger(__name__).warning("Persistent monitor write failed")
         tick += 1
         await asyncio.sleep(0.25)
+
+
+async def job_worker(database, stopping):
+    while not stopping.is_set():
+        try:
+            active = await asyncio.to_thread(run_once, database)
+        except Exception:
+            logging.getLogger(__name__).warning("Job worker database unavailable")
+            active = False
+        with suppress(TimeoutError):
+            await asyncio.wait_for(stopping.wait(), timeout=0.1 if active else 2)
 
 
 @router.get("/status")

@@ -15,7 +15,7 @@ class Database:
             max_overflow=5,
             pool_timeout=5,
             pool_pre_ping=True,
-            connect_args={"connect_timeout": 3},
+            connect_args={"connect_timeout": 3, "options": "-c statement_timeout=5000"},
             hide_parameters=True,
         )
         self.sessions = sessionmaker(self.engine, expire_on_commit=False)

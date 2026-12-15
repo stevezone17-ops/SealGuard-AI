@@ -1,6 +1,7 @@
 import json
 import logging
 from collections.abc import Awaitable, Callable
+from time import perf_counter
 from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
@@ -16,6 +17,7 @@ from app.api.database import router as database_router
 from app.api.datasets import router as datasets_router
 from app.api.history import router as history_router
 from app.api.iot import install_iot, iot_runtime
+from app.api.jobs import router as jobs_router
 from app.api.maintenance import router as maintenance_router
 from app.api.predictions import router as predictions_router
 from app.api.system import router
@@ -53,6 +55,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(assets_router)
     app.include_router(maintenance_router)
     app.include_router(history_router)
+    app.include_router(jobs_router)
     app.include_router(router)
     app.include_router(datasets_router)
     app.include_router(predictions_router)
@@ -64,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         request.state.request_id = uuid4().hex
+        started = perf_counter()
         try:
             response = await call_next(request)
         except Exception as exc:
@@ -80,6 +84,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 request, 500, "internal_error", "The service could not complete the request."
             )
         response.headers["X-Request-ID"] = request.state.request_id
+        if resolved.database_url:
+            logger.info(
+                json.dumps(
+                    {
+                        "event": "request",
+                        "request_id": request.state.request_id,
+                        "method": request.method,
+                        "status": response.status_code,
+                        "elapsed_ms": round((perf_counter() - started) * 1000, 3),
+                    }
+                )
+            )
         return response
 
     @app.exception_handler(HTTPException)
