@@ -34,12 +34,13 @@ class Ingestion:
             return False
         return True
 
-    def accept(self, topic, payload):
+    def accept(self, topic, payload, *, now=None):
+        now = now or datetime.now(UTC)
         try:
             event = Telemetry.model_validate_json(payload)
             if topic != f"{TOPIC}/{event.asset_id}/telemetry":
                 raise ValueError("topic mismatch")
-            if event.event_time > datetime.now(UTC) + timedelta(seconds=10):
+            if event.event_time > now + timedelta(seconds=10):
                 raise ValueError("future event")
         except (ValidationError, ValueError):
             self.counters["rejected"] += 1
@@ -51,7 +52,7 @@ class Ingestion:
         self.seen[identity] = None
         if len(self.seen) > 8192:
             self.seen.popitem(last=False)
-        received = ReceivedTelemetry(event=event)
+        received = ReceivedTelemetry(event=event, ingested_at=now)
         if self.repository is not None and not self.repository.write([received]):
             self.counters["duplicate"] += 1
             return

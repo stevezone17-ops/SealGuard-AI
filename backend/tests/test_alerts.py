@@ -1,7 +1,9 @@
 from datetime import UTC, datetime, timedelta
 
 from app.services.alerts import Alerts
+from app.services.mqtt import TOPIC
 from app.services.simulator import SimulationConfig, Simulator
+from app.services.telemetry import Ingestion
 
 
 def test_alert_deduplication_and_resolution():
@@ -16,6 +18,23 @@ def test_alert_deduplication_and_resolution():
     assert alert["resolved_at"] is None
     alerts.observe(pressure)
     assert alert["resolved_at"] == pressure.event_time
+
+
+def test_late_payload_does_not_obscure_arrival_clock():
+    now = datetime.now(UTC)
+    sim = Simulator(SimulationConfig(), "late", now)
+    sim.transition("start")
+    event = sim.step()[0]
+    ingest = Ingestion(silence_seconds=4)
+    topic = f"{TOPIC}/{event.asset_id}/telemetry"
+    ingest.accept(topic, event.model_dump_json().encode(), now=now)
+    detected = now + timedelta(seconds=5)
+    ingest.alerts.scan(detected)
+    late = sim.step()[0]
+    ingest.accept(topic, late.model_dump_json().encode(), now=detected)
+    alert = next(iter(ingest.alerts.history.values()))
+    assert alert["rule"] == "communication_loss"
+    assert alert["resolved_at"] is None
 
 
 def test_silence_acknowledgment_and_fresh_recovery():
