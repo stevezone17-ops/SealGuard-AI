@@ -81,6 +81,8 @@ async def status(request: Request):
     return {
         "transport": "mqtt" if transport else "in_process",
         "connected": transport.ready.is_set() if transport else True,
+        "reconnections": transport.reconnections if transport else 0,
+        "last_reconnect_ms": transport.last_reconnect_ms if transport else None,
         "queue_depth": service.queue.qsize(),
         "counters": dict(service.counters),
         "mean_ingestion_ms": sum(service.latencies) / len(service.latencies)

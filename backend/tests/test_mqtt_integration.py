@@ -4,6 +4,7 @@ import subprocess
 import sys
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 from queue import Queue
 from threading import Event
 
@@ -144,3 +145,55 @@ def test_mqtt_backend_ingests_redelivery_once(tmp_path):
             assert len(response.json()["events"]) == 1
         finally:
             publisher.close()
+
+
+@pytest.mark.skipif(
+    os.getenv("SEALGUARD_TEST_MQTT_RESTART") != "1",
+    reason="Requires control of the disposable Compose broker",
+)
+def test_reconnect_and_subscription_restoration(tmp_path):
+    compose = Path(__file__).resolve().parents[2] / "simulation" / "compose.yml"
+    docker = ["docker", "compose", "-f", str(compose)]
+    app = create_app(Settings(environment="development", data_root=tmp_path, mqtt_enabled=True))
+    publisher = MQTTTransport()
+    with TestClient(app) as client:
+        publisher.start()
+        try:
+            assert publisher.ready.wait(10) and app.state.iot_transport.ready.wait(10)
+            sim = Simulator(SimulationConfig(), "restart", datetime.now(UTC))
+            sim.transition("start")
+            event = sim.step()[0]
+            assert publisher.publish(event)
+            await_counter(client, "accepted", 1)
+            for attempt in range(3):
+                subprocess.run([*docker, "stop", "-t", "0"], check=True, timeout=20)
+                await_offline(client)
+                assert not publisher.publish(event)
+                restart = time.monotonic()
+                subprocess.run([*docker, "start"], check=True, timeout=20)
+                assert publisher.ready.wait(20) and app.state.iot_transport.ready.wait(20)
+                print(f"restart_to_ready_ms={(time.monotonic() - restart) * 1000:.1f}")
+                print(f"subscriber_offline_ms={app.state.iot_transport.last_reconnect_ms:.1f}")
+                assert publisher.publish(event)
+                await_counter(client, "duplicate", attempt + 1)
+            assert app.state.iot_transport.reconnections == 3
+            assert publisher.publish(sim.step()[0])
+            await_counter(client, "accepted", 2)
+        finally:
+            publisher.close()
+
+
+def await_counter(client, key, value):
+    for _ in range(100):
+        if client.get("/api/v1/iot/status").json()["counters"].get(key, 0) >= value:
+            return
+        time.sleep(0.05)
+    pytest.fail(f"Missing expected {key} count")
+
+
+def await_offline(client):
+    for _ in range(100):
+        if not client.get("/api/v1/iot/status").json()["connected"]:
+            return
+        time.sleep(0.05)
+    pytest.fail("Subscriber did not report offline")
