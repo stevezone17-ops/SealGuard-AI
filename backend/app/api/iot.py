@@ -122,7 +122,11 @@ async def stream(request: Request):
             for _ in range(60):
                 if await request.is_disconnected():
                     break
-                data = [record.model_dump(mode="json") for record in service.latest.values()]
+                timestamp = datetime.now(UTC).isoformat()
+                data = [
+                    {"streamed_at": timestamp, **record.model_dump(mode="json")}
+                    for record in service.latest.values()
+                ]
                 yield f"data: {json.dumps(data, allow_nan=False)}\n\n"
                 await asyncio.sleep(1)
         finally:
@@ -219,6 +223,8 @@ async def simulate(app, simulator, speed):
         publisher.start()
     announced = False
     try:
+        if publisher:
+            await asyncio.to_thread(publisher.ready.wait, 3)
         while simulator.state in {"running", "paused"}:
             if publisher and publisher.ready.is_set() and not announced:
                 for index in range(simulator.config.assets):

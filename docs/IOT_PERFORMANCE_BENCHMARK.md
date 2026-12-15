@@ -7,6 +7,24 @@ validation and persistence per event. CPU seconds are process time.
 Database size is the final SQLite main file. These runs do not establish
 sustained service capacity or broker-to-browser latency.
 
+## MQTT to browser method
+
+Execute the opt-in latency test against the same local Docker broker used
+by the backend. Set SEALGUARD_MQTT_ENABLED=true and
+SEALGUARD_TEST_MQTT_BROWSER=1, supply broker credentials and run
+`npm run test:e2e -- iot-latency.spec.ts --project desktop` from frontend
+after a production build. For Windows set SEALGUARD_TEST_PYTHON to the
+backend virtual-environment interpreter and PLAYWRIGHT_CHANNEL=msedge.
+
+The simulator stamps event time immediately before publishing through
+Paho. The broker delivers to FastAPI, which records acceptance and SSE
+emission times. The browser records its time after two animation frames
+following the React effect for the displayed reading. Both processes use
+the same Windows host clock. The result is a browser-render estimate.
+The Docker guest clock is not sampled. Results use one pressure
+reading per distinct sequence delivered by the one-second SSE snapshots.
+This intentionally measures coalesced display updates.
+
 | Scenario | Seed | Assets | Accepted | Events/s | P95 ms | CPU s | DB bytes | Alerted assets | Earliest alert delay s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | normal | 127 | 1 | 360 | 30 | 65.432 | 2.859 | 249856 | 0 | — |
@@ -21,3 +39,12 @@ sustained service capacity or broker-to-browser latency.
 | communication_loss | 127 | 4 | 180 | 84.5 | 14.794 | 1.047 | 143360 | 0 | — |
 | communication_loss | 241 | 1 | 45 | 77.4 | 20.962 | 0.266 | 61440 | 0 | — |
 | communication_loss | 241 | 4 | 180 | 65.7 | 43.447 | 0.859 | 143360 | 0 | — |
+
+The final Windows run used Edge, 2 Hz sampling, nine sensors, one asset,
+QoS 1 and a fresh broker session. Across 24 distinct rendered pressure
+updates, publication-to-render p50 was 180.2 ms, p95 was 451.9 ms and
+p99 was 454.3 ms (nearest rank). Render throughput was 0.987 pressure
+updates/s. The backend accepted 432 telemetry messages at the measurement
+checkpoint and recorded zero transport drops. An initial run recorded nine
+startup drops. The publisher now waits up to three seconds for readiness
+before simulation output begins.

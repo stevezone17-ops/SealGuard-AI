@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 type Reading = {event: {asset_id:string; sensor_id:string; value:number|null; unit:string;
-  event_time:string; provenance:string}, ingested_at:string};
+  event_time:string; provenance:string; sequence:number; run_id:string}, ingested_at:string;
+  streamed_at?:string};
 type Alert = {id:string; asset_id:string; explanation:string; severity:string; acknowledged:boolean;
   resolved_at:string|null; event_time:string; value:number|null; unit:string};
 type Status = {transport:string; connected:boolean; counters:Record<string,number>; mean_ingestion_ms:number|null};
@@ -93,6 +94,19 @@ export function IotMonitor() {
   }
   const selected = records.filter(item => item.event.asset_id === asset);
   const newest = selected.find(item => item.event.sensor_id === sensor)?.event;
+  const tracedReading = selected.find(item => item.event.sensor_id === sensor);
+  useEffect(() => {
+    if (!tracedReading?.streamed_at) return;
+    let secondFrame = 0;
+    const firstFrame = requestAnimationFrame(() => {
+      secondFrame = requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(
+        "sealguard:telemetry-rendered", {detail: {
+          ...tracedReading, rendered_at_ms: performance.timeOrigin + performance.now(),
+        }},
+      )));
+    });
+    return () => { cancelAnimationFrame(firstFrame); cancelAnimationFrame(secondFrame); };
+  }, [tracedReading]);
   const series = history.filter(item => item.event.sensor_id === sensor && item.event.asset_id === asset);
   const values = series.flatMap(item => item.event.value === null ? [] : [item.event.value]);
   const lower = values.length ? Math.min(...values) : 0;
