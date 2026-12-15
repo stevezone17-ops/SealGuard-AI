@@ -20,7 +20,7 @@ test("renders a genuine local benchmark inspection", async ({page, request}) => 
   await expect(page.getByAltText("Model anomaly heatmap")).toHaveCSS("opacity", "0.5");
 });
 
-test("reviews a local image while benchmark evaluation is pending", async ({page}) => {
+test("reviews a local image while benchmark evaluation is pending", async ({page},info) => {
   await page.route("**/api/vision/models", route => route.fulfill({json:{models:[]}}));
   await page.goto("/dashboard/visual-inspection");
   await expect(page.getByRole("status").filter({hasText:"Model unavailable"})).toBeVisible();
@@ -31,5 +31,9 @@ test("reviews a local image while benchmark evaluation is pending", async ({page
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS1sAAAAASUVORK5CYII=", "base64")});
   await expect(page.getByAltText("Uploaded component")).toBeVisible();
   await expect(page.getByRole("button", {name:"Inspect image"})).toBeDisabled();
+  await page.getByLabel("Image zoom").selectOption("2");
+  await page.getByRole("button",{name:"Reset image view"}).click();
+  await expect(page.getByLabel("Image zoom")).toHaveValue("1");
+  await page.screenshot({path:info.outputPath("inspection-fixture.png"),fullPage:true});
   expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
 });

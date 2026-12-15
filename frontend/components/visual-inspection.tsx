@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Inspection = {
   decision: string; score: number; threshold: number; latency_ms: number;
@@ -18,6 +18,11 @@ export function VisualInspection() {
   const [progress, setProgress] = useState(0);
   const [opacity, setOpacity] = useState(0.45);
   const [result, setResult] = useState<Inspection>();
+  const [zoom,setZoom] = useState(1);
+  const [showHeatmap,setShowHeatmap] = useState(true);
+  const [showMask,setShowMask] = useState(true);
+  const upload=useRef<XMLHttpRequest|null>(null);
+  useEffect(()=>()=>upload.current?.abort(),[]);
   useEffect(() => {
     fetch("/api/vision/models").then(async response => {
       if (!response.ok) throw Error();
@@ -33,6 +38,7 @@ export function VisualInspection() {
   function select(image?: File) {
     if (busy) return;
     setResult(undefined);
+    setZoom(1);
     setPreview("");
     setFile(undefined);
     if (!image) return;
@@ -48,6 +54,7 @@ export function VisualInspection() {
     if (!file || !model || busy) return;
     setBusy(true); setResult(undefined); setProgress(0); setMessage("Uploading image…");
     const xhr = new XMLHttpRequest();
+    upload.current=xhr;
     xhr.open("POST", "/api/vision/inspect?model=" + encodeURIComponent(model));
     xhr.timeout = 60000;
     xhr.responseType = "json";
@@ -59,11 +66,13 @@ export function VisualInspection() {
       } else setMessage("Inspection unavailable or image rejected.");
     };
     xhr.onerror = xhr.ontimeout = () => setMessage("Inspection service unavailable.");
+    xhr.onabort=()=>setMessage("Upload cancelled. Server computation may already have started.");
     xhr.onloadend = () => setBusy(false);
     xhr.send(file);
   }
   return <section className="panel vision-workspace">
     <p>Benchmark domain · MVTec AD metal_nut. Rubber seal inspection is unvalidated.</p>
+    <p>JPEG, PNG or WebP · up to 5 MiB and 4 million pixels. Anomaly scores are not defect probabilities.</p>
     <label onDragOver={e => e.preventDefault()} onDrop={e => {
       e.preventDefault(); select(e.dataTransfer.files[0]);
     }}>Drop an image or select a file
@@ -75,13 +84,24 @@ export function VisualInspection() {
       <option value="" disabled>Choose a benchmark model</option>
       {models.map(id => <option key={id}>{id}</option>)}</select></label>}
     <button type="button" disabled={busy || !file || !model} onClick={inspect}>Inspect image</button>
+    {busy&&<button type="button" onClick={()=>upload.current?.abort()}>Cancel upload</button>}
     <p role="status">{message || result?.decision}</p>
     {busy && <progress aria-label="Upload progress" value={progress} max={1} />}
-    <div className="vision-images">
+    {preview&&<div className="iot-actions">
+      <label>Image zoom<select value={zoom} onChange={e=>setZoom(Number(e.target.value))}>
+        {[1,2,3,4].map(value=><option key={value} value={value}>{value}×</option>)}</select></label>
+      <button type="button" onClick={()=>{setZoom(1);setOpacity(.45);}}>Reset image view</button>
+      <label><input type="checkbox" checked={showHeatmap} onChange={e=>setShowHeatmap(e.target.checked)}/> Show heatmap overlay</label>
+      <label><input type="checkbox" checked={showMask} onChange={e=>setShowMask(e.target.checked)}/> Show binary mask</label>
+    </div>}
+    <div className="vision-images" style={{"--image-zoom":zoom} as React.CSSProperties}>
       {preview && <figure><figcaption>Original image</figcaption>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={preview} alt="Uploaded component" /></figure>}
-      {result?.heatmap && <figure><figcaption>Anomaly overlay</figcaption>
+        <img src={preview} alt="Uploaded component" onLoad={e=>{
+          const image=e.currentTarget;
+          if(image.naturalWidth*image.naturalHeight>4000000){setFile(undefined);setResult(undefined);setMessage("Image exceeds 4 million pixels.");}
+        }}/></figure>}
+      {showHeatmap&&result?.heatmap && <figure><figcaption>Anomaly overlay</figcaption>
         <div className="vision-overlay">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={preview} alt="" />
@@ -89,13 +109,16 @@ export function VisualInspection() {
           <img src={result.heatmap} style={{opacity}} alt="Model anomaly heatmap" />
         </div><label>Overlay opacity <input type="range" min="0" max="1" step=".05"
           value={opacity} onChange={e => setOpacity(Number(e.target.value))} /></label></figure>}
-      {result?.mask && <figure><figcaption>Estimated anomaly regions</figcaption>
+      {showMask&&result?.mask && <figure><figcaption>Estimated anomaly regions</figcaption>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={result.mask} alt="Thresholded anomaly mask" /></figure>}
     </div>
     {result && <dl><dt>Anomaly score</dt><dd>{result.score.toPrecision(4)}</dd>
+      <dt>Classification</dt><dd>{result.decision}</dd>
+      <dt>Original dimensions</dt><dd>{result.dimensions.join(" × ")}</dd>
       <dt>Decision threshold</dt><dd>{result.threshold.toPrecision(4)}</dd>
       <dt>Inference latency</dt><dd>{result.latency_ms.toFixed(1)} ms</dd>
       <dt>Model version</dt><dd>{result.model_id} · {result.version.slice(0, 12)}</dd></dl>}
+    <p>Heatmaps show relative anomaly intensity, not calibrated defect likelihood. Binary masks use the frozen pixel threshold. Localization quality is limited; bounding boxes and defect type classification are not inferred.</p>
   </section>;
 }
