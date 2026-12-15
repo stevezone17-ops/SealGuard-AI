@@ -4,6 +4,7 @@ import { DashboardNav } from "../../components/dashboard-nav";
 import { WorkspaceConsole } from "../../components/workspace-console";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ApplicationToolbar } from "../../components/application-toolbar";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   if (process.env.SEALGUARD_APPLICATION_MODE === "postgresql") {
@@ -17,6 +18,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     if (response?.status===401) redirect("/account/login");
     const user = response?.ok ? await response.json() : null;
     return <><Navigation/><main id="main-content" className="shell dashboard-main">
+      <ApplicationToolbar mode="database"/>
       {user ? <WorkspaceConsole email={user.email}/> : <p>Application backend unavailable.</p>}
     </main></>;
   }
@@ -25,7 +27,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <Navigation />
       <div className="shell dashboard-layout">
         <aside><DashboardNav /></aside>
-        <main id="main-content" className="dashboard-main">{children}</main>
+        <main id="main-content" className="dashboard-main"><ApplicationToolbar mode="research"/>{children}</main>
       </div>
     </>
   );
