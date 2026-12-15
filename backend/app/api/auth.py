@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from app.core.schema import sessions, users
+from app.core.schema import memberships, sessions, users
 
 COOKIE = "sealguard_session"
 SESSION_SECONDS = 8 * 3600
@@ -213,6 +213,12 @@ def revoke(request, user, password, values):
         )
         if not encoded or not password_matches(password, encoded):
             raise HTTPException(401)
+        if values.get("active") is False and conn.scalar(
+            select(memberships.c.id)
+            .where(memberships.c.user_id == user["id"], memberships.c.role == "owner")
+            .limit(1)
+        ):
+            raise HTTPException(409)
         conn.execute(update(users).where(users.c.id == user["id"]).values(**values))
         conn.execute(delete(sessions).where(sessions.c.user_id == user["id"]))
 

@@ -17,6 +17,7 @@ from app.api.iot import install_iot, iot_runtime
 from app.api.predictions import router as predictions_router
 from app.api.system import router
 from app.api.vision import router as vision_router
+from app.api.workspaces import router as workspaces_router
 from app.core.config import Settings
 from app.core.database import Database
 from app.schemas.system import ErrorResponse
@@ -45,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(database_router)
     app.state.login_budget = LoginBudget()
     app.include_router(auth_router)
+    app.include_router(workspaces_router)
     app.include_router(router)
     app.include_router(datasets_router)
     app.include_router(predictions_router)

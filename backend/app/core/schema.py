@@ -92,6 +92,14 @@ sessions = sa.Table(
     column("expires_at", sa.DateTime(timezone=True)),
     sa.UniqueConstraint("token_digest"),
 )
+invitations = owned(
+    "workspace_invitations",
+    label("email", 254),
+    label("token_digest", 64),
+    column("role", sa.String(32), sa.ForeignKey("roles.name")),
+    column("expires_at", sa.DateTime(timezone=True)),
+    sa.UniqueConstraint("workspace_id", "email", name="uq_invitation_email"),
+)
 facilities = owned("facilities", label("name"))
 lines = owned(
     "production_lines",
