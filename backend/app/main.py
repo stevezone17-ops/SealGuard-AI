@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
+from app.api.assets import router as assets_router
 from app.api.auth import LoginBudget
 from app.api.auth import router as auth_router
 from app.api.database import router as database_router
@@ -47,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_budget = LoginBudget()
     app.include_router(auth_router)
     app.include_router(workspaces_router)
+    app.include_router(assets_router)
     app.include_router(router)
     app.include_router(datasets_router)
     app.include_router(predictions_router)

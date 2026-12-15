@@ -6,30 +6,41 @@ from threading import BoundedSemaphore
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.schemas.telemetry import SENSORS
 from app.services.mqtt import TOPIC, MQTTTransport
+from app.services.postgres_telemetry import PostgresTelemetry
 from app.services.simulator import Scenario, SimulationConfig, Simulator
 from app.services.telemetry import Ingestion
 from app.services.telemetry_store import TelemetryStore, statistics
 from app.services.twin import snapshot
 
-router = APIRouter(prefix="/api/v1/iot", tags=["iot"])
+
+def research_only(request: Request):
+    if request.app.state.database is not None:
+        raise HTTPException(404)
+
+
+router = APIRouter(prefix="/api/v1/iot", tags=["iot"], dependencies=[Depends(research_only)])
 
 
 @asynccontextmanager
 async def iot_runtime(app):
     service = app.state.iot
     settings = app.state.settings
-    if settings.environment != "test":
+    if app.state.database and settings.iot_workspace_id and settings.iot_allowed_assets:
+        service.repository = PostgresTelemetry(
+            app.state.database, settings.iot_workspace_id, frozenset(settings.iot_allowed_assets)
+        )
+    elif app.state.database is None and settings.environment != "test":
         service.repository = TelemetryStore(settings.data_root / "iot" / "telemetry.sqlite3")
         service.repository.prune(settings.iot_retention_days)
     loop = asyncio.get_running_loop()
     transport = None
-    if app.state.settings.mqtt_enabled:
+    if settings.mqtt_enabled and (app.state.database is None or service.repository is not None):
         pending = BoundedSemaphore(service.queue.maxsize)
 
         def deliver(topic, payload):

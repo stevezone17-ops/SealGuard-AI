@@ -49,13 +49,13 @@ class Ingestion:
         if identity in self.seen:
             self.counters["duplicate"] += 1
             return
-        self.seen[identity] = None
-        if len(self.seen) > 8192:
-            self.seen.popitem(last=False)
         received = ReceivedTelemetry(event=event, ingested_at=now)
         if self.repository is not None and not self.repository.write([received]):
             self.counters["duplicate"] += 1
             return
+        self.seen[identity] = None
+        if len(self.seen) > 8192:
+            self.seen.popitem(last=False)
         key = event.asset_id, event.sensor_id
         previous = self.latest.get(key)
         if key not in self.latest and len(self.latest) >= 1024:
