@@ -116,6 +116,31 @@ def install_iot(app):
     app.include_router(router)
 
 
+@router.get("/model-compatibility")
+def compatibility():
+    return {
+        "state": "unsupported_input",
+        "models": ["ai4i", "hydraulic"],
+        "reason": "Synthetic snapshots lack benchmark feature and sampling contracts.",
+    }
+
+
+@router.get("/alerts")
+async def list_alerts(request: Request):
+    return {"alerts": list(reversed(request.app.state.iot.alerts.history.values()))}
+
+
+@router.post("/alerts/{identifier}/acknowledge")
+async def acknowledge(request: Request, identifier: str):
+    if request.app.state.settings.environment != "development":
+        raise HTTPException(403)
+    alert = request.app.state.iot.alerts.history.get(identifier)
+    if alert is None:
+        raise HTTPException(404)
+    alert["acknowledged"] = True
+    return alert
+
+
 @router.get("/runs")
 def runs(request: Request):
     repository = request.app.state.iot.repository

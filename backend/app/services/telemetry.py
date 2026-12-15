@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from pydantic import ValidationError
 
 from app.schemas.telemetry import ReceivedTelemetry, Telemetry
+from app.services.alerts import Alerts
 from app.services.mqtt import MAX_PAYLOAD, TOPIC
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ class Ingestion:
         self.latencies = deque(maxlen=256)
         self.streams = 0
         self.repository = None
+        self.alerts = Alerts()
 
     def enqueue(self, topic, payload):
         if len(payload) > MAX_PAYLOAD:
@@ -61,6 +63,7 @@ class Ingestion:
             self.counters["out_of_order"] += 1
         else:
             self.latest[key] = received
+            self.alerts.observe(event)
         self.counters["accepted"] += 1
         self.latencies.append((received.ingested_at - event.event_time).total_seconds() * 1000)
 
