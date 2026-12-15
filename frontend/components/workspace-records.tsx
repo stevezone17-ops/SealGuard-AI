@@ -3,6 +3,7 @@
 import { useRef,useState, type FormEvent } from "react";
 import {AssetFleet} from "./asset-fleet";
 import {SensorChart} from "./sensor-chart";
+import {MaintenanceRecords} from "./maintenance-records";
 
 export type Row = Record<string, unknown>;
 export type Api = (path:string, method?:string, body?:Row) => Promise<Row>;
@@ -101,14 +102,14 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
     {tab===0 && <AssetFleet rows={rows} onExplore={id=>{
       setAsset(id);setSensor("");setSensorRows([]);void readAsset("sensors",id);
     }}/>}
-    <ul>{(tab===0?[]:rows).map(row=><li key={String(row.id)}>
+    {(tab===1||tab===2)&&<MaintenanceRecords key={tab} rows={rows} kind={tab===1?"alerts":"orders"}
+      operate={role!=="viewer"} configure={configure}
+      onAction={(id,status)=>void action(tab===1?"/alerts/"+id+"/acknowledge":"/work-orders/"+id,
+        tab===1?"POST":"PATCH",status?{status}:undefined)}
+      onEvents={async id=>{const result=await api(path+"/alerts/"+id+"/events");return result.events as Row[];}}/>}
+    <ul>{(tab<3?[]:rows).map(row=><li key={String(row.id)}>
       <details><summary>{String(row.name ?? row.title ?? row.rule ?? row.kind ?? row.id)}</summary>
         <pre>{JSON.stringify(row,null,2)}</pre></details>
-      {tab===1 && role!=="viewer" && row.state==="open" &&
-        <button type="button" onClick={()=>void action("/alerts/"+row.id+"/acknowledge")}>Acknowledge</button>}
-      {tab===2 && configure && ["open","in_progress"].includes(String(row.status)) &&
-        <button type="button" onClick={()=>void action("/work-orders/"+row.id,"PATCH",
-          {status:row.status==="open"?"in_progress":"closed"})}>{row.status==="open"?"Start":"Close"}</button>}
     </li>)}</ul>
   </section>;
 }

@@ -29,6 +29,16 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await expect(page.getByRole("button",{name:"Explore Bench pump"})).toBeVisible();
   await expect(page.locator(".ui-metric").filter({hasText:"Registered assets"}).locator("dd")).toContainText("1");
   await page.screenshot({path:info.outputPath("workspace-fleet.png"),fullPage:true});
+  await page.getByRole("button",{name:"Explore Bench pump"}).click();
+  await page.getByRole("button",{name:"Work orders",exact:true}).click();
+  await page.getByLabel("Work order title").fill("Inspect bench pump");
+  await page.getByRole("button",{name:"Create work order",exact:true}).click();
+  await expect(page.getByText("Inspect bench pump",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Start",exact:true}).click();
+  await expect(page.getByRole("cell",{name:"in_progress",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Close",exact:true}).click();
+  await expect(page.getByRole("cell",{name:"closed",exact:true})).toBeVisible();
+  await page.screenshot({path:info.outputPath("maintenance-workspace.png"),fullPage:true});
   expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
   await page.getByRole("button",{name:"Sign out"}).click();
   await expect(page.getByRole("heading",{name:"Sign in"})).toBeVisible();
