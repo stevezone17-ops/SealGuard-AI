@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
 from app.api.datasets import router as datasets_router
+from app.api.iot import install_iot, iot_runtime
 from app.api.predictions import router as predictions_router
 from app.api.system import router
 from app.api.vision import router as vision_router
@@ -32,12 +33,13 @@ def error_response(request: Request, status: int, code: str, message: str) -> JS
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings if settings is not None else Settings()
-    app = FastAPI(title="SealGuard AI API", version=API_VERSION)
+    app = FastAPI(title="SealGuard AI API", version=API_VERSION, lifespan=iot_runtime)
     app.state.settings = resolved
     app.include_router(router)
     app.include_router(datasets_router)
     app.include_router(predictions_router)
     app.include_router(vision_router)
+    install_iot(app)
 
     @app.middleware("http")
     async def identify_request(

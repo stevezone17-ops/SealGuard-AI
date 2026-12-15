@@ -1,0 +1,3 @@
+# Sensor specifications
+
+A research facility contains a production line and independently seeded hydraulic systems. Each system has a pump, valve, cooler, accumulator and seal. The simulator emits pressure in bar, fluid and ambient temperature in Celsius, flow in L/min, speed in rpm, current in A, vibration velocity in mm/s, power in W and a dimensionless leakage proxy. Nominal simulation sampling is 1 Hz. The UCI benchmark samples pressure and power at 100 Hz, flow at 10 Hz, and temperature and vibration at 1 Hz. Channel identity and cycle context matter for model compatibility. [UCI hydraulic benchmark](https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems)

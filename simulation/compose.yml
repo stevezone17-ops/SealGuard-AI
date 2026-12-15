@@ -1,0 +1,16 @@
+services:
+  mqtt:
+    image: eclipse-mosquitto:2.0.22
+    ports:
+      - "127.0.0.1:18883:1883"
+    environment:
+      MQTT_USERNAME: ${SEALGUARD_MQTT_USERNAME:?Set broker username}
+      MQTT_PASSWORD: ${SEALGUARD_MQTT_PASSWORD:?Set broker password}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mosquitto_passwd -b -c /tmp/sealguard.passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD"
+        chown mosquitto /tmp/sealguard.passwd
+        exec mosquitto -c /mosquitto/config/sealguard.conf
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/sealguard.conf:ro
