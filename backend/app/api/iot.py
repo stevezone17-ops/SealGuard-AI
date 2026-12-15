@@ -65,6 +65,8 @@ async def iot_runtime(app):
         for task in (consumer, watchdog):
             with suppress(asyncio.CancelledError):
                 await task
+        if app.state.database:
+            app.state.database.close()
 
 
 async def watch_silence(service):

@@ -9,12 +9,14 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
+from app.api.database import router as database_router
 from app.api.datasets import router as datasets_router
 from app.api.iot import install_iot, iot_runtime
 from app.api.predictions import router as predictions_router
 from app.api.system import router
 from app.api.vision import router as vision_router
 from app.core.config import Settings
+from app.core.database import Database
 from app.schemas.system import ErrorResponse
 from app.services.system import API_VERSION
 
@@ -35,6 +37,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings if settings is not None else Settings()
     app = FastAPI(title="SealGuard AI API", version=API_VERSION, lifespan=iot_runtime)
     app.state.settings = resolved
+    app.state.database = (
+        Database(resolved.database_url.get_secret_value()) if resolved.database_url else None
+    )
+    app.include_router(database_router)
     app.include_router(router)
     app.include_router(datasets_router)
     app.include_router(predictions_router)

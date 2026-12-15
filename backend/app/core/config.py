@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     data_root: Path = Path(__file__).resolve().parents[3] / "data"
     mqtt_enabled: bool = False
+    database_url: SecretStr | None = None
     iot_silence_seconds: float = Field(default=8, ge=1, le=600)
     iot_recovery_samples: int = Field(default=2, ge=1, le=20)
     iot_retention_days: int = Field(default=7, ge=1, le=90)
