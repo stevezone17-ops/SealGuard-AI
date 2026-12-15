@@ -62,6 +62,8 @@ users = sa.Table(
     identity(),
     label("email", 254),
     label("password_hash", 255),
+    column("display_name", sa.String(100), server_default=""),
+    column("active", sa.Boolean, server_default=sa.true()),
     timestamp(),
     sa.UniqueConstraint("email"),
 )

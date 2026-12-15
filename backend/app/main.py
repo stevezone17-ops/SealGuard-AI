@@ -9,6 +9,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
+from app.api.auth import LoginBudget
+from app.api.auth import router as auth_router
 from app.api.database import router as database_router
 from app.api.datasets import router as datasets_router
 from app.api.iot import install_iot, iot_runtime
@@ -41,6 +43,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         Database(resolved.database_url.get_secret_value()) if resolved.database_url else None
     )
     app.include_router(database_router)
+    app.state.login_budget = LoginBudget()
+    app.include_router(auth_router)
     app.include_router(router)
     app.include_router(datasets_router)
     app.include_router(predictions_router)
