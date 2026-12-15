@@ -1,0 +1,61 @@
+:root:root {
+  --canvas:#0b1017; --paper:#111923; --surface-secondary:#17212d;
+  --surface-elevated:#1c2835; --ink:#e6edf3; --muted:#a5b4c6;
+  --line:#344254; --accent:#5ee0cc; --accent-light:#17443f;
+  --chart-1:#5ee0cc; --chart-2:#7dd3fc; --warning:#fbbf24; --critical:#fca5a5;
+  --radius:.25rem; --space-1:.25rem; --space-2:.5rem; --space-3:.75rem;
+  --space-4:1rem; --space-6:1.5rem; --motion:120ms; --shadow:0 2px 8px #0003;
+}
+body { color-scheme:dark; font-family:Arial,Helvetica,sans-serif; font-variant-numeric:tabular-nums; }
+header.topbar,footer.landing-footer { background:#111923; color:#e6edf3; }
+a.primary-action { background:#5ee0cc; color:#102c29; }
+.landing-hero p.eyebrow { color:#5ee0cc; }
+h1,h2,h3 { text-wrap:balance; }
+button,input,select,textarea { font:inherit; }
+button { cursor:pointer; }
+button:disabled { cursor:default; opacity:.55; }
+input,select,textarea { background:var(--surface-secondary); color:var(--ink); }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible {
+  outline:2px solid var(--accent); outline-offset:3px;
+}
+.panel { border-radius:var(--radius); }
+.dashboard-header h1 { font-size:1.6rem; letter-spacing:-.025em; }
+.dashboard-layout .dashboard-nav a[aria-current=page] { background:var(--accent-light); color:var(--accent); }
+.dashboard-main table { font-size:.85rem; }
+.ui-button,.iot-pane button,.vision-workspace button,.account-fields button {
+  border:1px solid var(--line); background:var(--surface-elevated); color:var(--ink);
+  min-height:2.5rem; padding:.5rem .8rem; border-radius:var(--radius); font-weight:600;
+}
+.ui-button:hover:not(:disabled),.iot-pane button:hover:not(:disabled) { border-color:var(--accent); }
+.ui-status { display:inline-flex; align-items:center; gap:.35rem; font-size:.75rem; }
+.ui-status-good { color:var(--accent); }.ui-status-warning { color:var(--warning); }
+.ui-status-critical { color:var(--critical); }.ui-status-neutral,.ui-muted { color:var(--muted); }
+.ui-metric { border-left:2px solid var(--line); padding:.75rem 1rem; }
+.ui-metric dt { font-size:.8rem; color:var(--muted); }
+.ui-metric dd { font-size:1.6rem; font-weight:650; margin-block:.4rem; }
+.ui-metric p { font-size:.7rem; color:var(--muted); }
+.ui-empty { padding:1.5rem; border:1px dashed var(--line); }
+.ui-empty p+p { margin-top:.5rem; font-size:.85rem; }
+.ui-table-scroll { width:100%; overflow:auto; }
+.ui-table-scroll caption { text-align:left; font-weight:600; padding-block:.75rem; }
+.ui-table-scroll table { width:100%; border-collapse:collapse; }
+.ui-table-scroll th,.ui-table-scroll td { padding:.75rem; border-bottom:1px solid var(--line); text-align:left; }
+.ui-chart { min-width:0; padding:1rem; border:1px solid var(--line); }
+.ui-chart figcaption { font-weight:600; margin-bottom:.75rem; }
+.ui-chart p { font-size:.75rem; }
+.iot-pane svg { color:var(--chart-1); }
+span.status-badge { color:var(--ink); background:var(--surface-secondary); }
+.skip-link { color:#14212a; }
+.dashboard-layout .dashboard-header h1 { font-size:1.65rem; }
+.application-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:1rem; padding:1rem 0; border-bottom:1px solid var(--line); font-size:.75rem; }
+.application-toolbar p { font-family:ui-monospace,monospace; color:var(--accent); margin-right:auto; }
+.application-toolbar details { position:relative; }
+.application-toolbar details[open] { background:var(--surface-secondary); padding:.75rem; }
+.application-toolbar input { display:block; margin-block:.5rem; padding:.4rem; max-width:100%; }
+.nav-toggle { margin-top:1rem; }
+.dashboard-nav[hidden] { display:none; }
+.overview-metrics { display:grid!important; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr))!important; gap:1rem!important; }
+.fleet-controls { display:flex; flex-wrap:wrap; gap:1rem; align-items:end; }
+.fleet-controls label { display:grid; gap:.4rem; font-size:.85rem; }
+.technical { font-family:ui-monospace,monospace; }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
