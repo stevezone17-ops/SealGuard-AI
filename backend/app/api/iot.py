@@ -1,14 +1,20 @@
 import asyncio
 import json
 from contextlib import asynccontextmanager, suppress
+from datetime import UTC, datetime, timedelta
+from typing import Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.telemetry import SENSORS
-from app.services.mqtt import MQTTTransport
+from app.services.mqtt import TOPIC, MQTTTransport
+from app.services.simulator import Scenario, SimulationConfig, Simulator
 from app.services.telemetry import Ingestion
 from app.services.telemetry_store import TelemetryStore, statistics
+from app.services.twin import snapshot
 
 router = APIRouter(prefix="/api/v1/iot", tags=["iot"])
 
@@ -32,6 +38,11 @@ async def iot_runtime(app):
     try:
         yield
     finally:
+        task = app.state.simulation_task
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
         if transport:
             transport.close()
         await service.queue.join()
@@ -66,7 +77,7 @@ def asset(request: Request, asset_id: str):
     records = request.app.state.iot.asset(asset_id)
     if not records:
         raise HTTPException(404)
-    return {"asset_id": asset_id, "measurements": records}
+    return {"asset_id": asset_id, "measurements": records, "twin": snapshot(records)}
 
 
 @router.get("/assets/{asset_id}/sensors")
@@ -100,6 +111,8 @@ async def stream(request: Request):
 
 def install_iot(app):
     app.state.iot = Ingestion()
+    app.state.simulator = None
+    app.state.simulation_task = None
     app.include_router(router)
 
 
@@ -136,3 +149,79 @@ def summarize(
 ):
     events = history(request, asset_id, sensor, minutes, 1000, None)["events"]
     return {"unit": SENSORS[sensor][1], **statistics(events)}
+
+
+class SimulationControl(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["start", "pause", "resume", "stop", "reset", "inject"]
+    config: SimulationConfig = Field(default_factory=SimulationConfig)
+    speed: float = Field(default=1, ge=0.25, le=4)
+    scenario: Scenario = Scenario.NORMAL
+
+
+async def simulate(app, simulator, speed):
+    service = app.state.iot
+    transport = getattr(app.state, "iot_transport", None)
+    publisher = MQTTTransport() if transport else None
+    if publisher:
+        publisher.start()
+    try:
+        while simulator.state in {"running", "paused"}:
+            if simulator.state == "running":
+                elapsed = simulator.tick / simulator.config.sample_hz
+                simulator.start = datetime.now(UTC) - timedelta(seconds=elapsed)
+                for event in simulator.step():
+                    if publisher:
+                        if not publisher.publish(event):
+                            service.counters["transport_drop"] += 1
+                    else:
+                        service.enqueue(
+                            f"{TOPIC}/{event.asset_id}/telemetry", event.model_dump_json().encode()
+                        )
+            await asyncio.sleep(1 / (simulator.config.sample_hz * speed))
+    finally:
+        if publisher:
+            publisher.close()
+
+
+@router.get("/simulation")
+def simulation_status(request: Request):
+    simulator = request.app.state.simulator
+    return {
+        "state": simulator.state if simulator else "idle",
+        "run_id": simulator.run_id if simulator else None,
+    }
+
+
+@router.post("/simulation")
+async def control(request: Request, payload: SimulationControl):
+    app = request.app
+    if app.state.settings.environment != "development":
+        raise HTTPException(403)
+    simulator = app.state.simulator
+    task = app.state.simulation_task
+    if payload.action in {"start", "reset"}:
+        if task and not task.done():
+            if payload.action == "start":
+                raise HTTPException(409)
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+        app.state.simulator = None
+        app.state.simulation_task = None
+        if payload.action == "start":
+            simulator = Simulator(payload.config, uuid4().hex, datetime.now(UTC))
+            simulator.transition("start")
+            app.state.simulator = simulator
+            app.state.simulation_task = asyncio.create_task(simulate(app, simulator, payload.speed))
+    elif simulator:
+        try:
+            if payload.action == "inject":
+                simulator.inject(payload.scenario)
+            else:
+                simulator.transition(payload.action)
+        except ValueError:
+            raise HTTPException(409) from None
+    else:
+        raise HTTPException(409)
+    return simulation_status(request)
