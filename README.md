@@ -74,3 +74,11 @@ http://127.0.0.1:3000/dashboard/digital-twin.
 The optional local MQTT broker uses Docker Compose and environment credentials.
 See the [development guide](docs/IOT_DEVELOPMENT_GUIDE.md) and
 [engineering report](docs/PHASE_5_COMPLETION.md).
+
+## Phase 6 PostgreSQL application
+
+The PostgreSQL mode adds accounts, workspace permissions, persistent asset
+and telemetry records, inspection history, maintenance and background jobs.
+Configure the local database and opt into the authenticated frontend using
+the [backend development guide](docs/BACKEND_DEVELOPMENT_GUIDE.md).
+The earlier research dashboard remains available in SQLite mode.

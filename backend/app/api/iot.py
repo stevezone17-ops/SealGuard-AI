@@ -1,35 +1,48 @@
 import asyncio
 import json
+import logging
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from threading import BoundedSemaphore
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.schemas.telemetry import SENSORS
+from app.services.jobs import run_once
 from app.services.mqtt import TOPIC, MQTTTransport
+from app.services.postgres_telemetry import PostgresTelemetry
 from app.services.simulator import Scenario, SimulationConfig, Simulator
 from app.services.telemetry import Ingestion
 from app.services.telemetry_store import TelemetryStore, statistics
 from app.services.twin import snapshot
 
-router = APIRouter(prefix="/api/v1/iot", tags=["iot"])
+
+def research_only(request: Request):
+    if request.app.state.database is not None:
+        raise HTTPException(404)
+
+
+router = APIRouter(prefix="/api/v1/iot", tags=["iot"], dependencies=[Depends(research_only)])
 
 
 @asynccontextmanager
 async def iot_runtime(app):
     service = app.state.iot
     settings = app.state.settings
-    if settings.environment != "test":
+    if app.state.database and settings.iot_workspace_id and settings.iot_allowed_assets:
+        service.repository = PostgresTelemetry(
+            app.state.database, settings.iot_workspace_id, frozenset(settings.iot_allowed_assets)
+        )
+    elif app.state.database is None and settings.environment != "test":
         service.repository = TelemetryStore(settings.data_root / "iot" / "telemetry.sqlite3")
         service.repository.prune(settings.iot_retention_days)
     loop = asyncio.get_running_loop()
     transport = None
-    if app.state.settings.mqtt_enabled:
+    if settings.mqtt_enabled and (app.state.database is None or service.repository is not None):
         pending = BoundedSemaphore(service.queue.maxsize)
 
         def deliver(topic, payload):
@@ -49,6 +62,12 @@ async def iot_runtime(app):
     app.state.iot_transport = transport
     consumer = asyncio.create_task(service.consume())
     watchdog = asyncio.create_task(watch_silence(service))
+    worker_stopping = asyncio.Event()
+    worker = (
+        asyncio.create_task(job_worker(app.state.database, worker_stopping))
+        if app.state.database and settings.embedded_job_worker
+        else None
+    )
     try:
         yield
     finally:
@@ -65,12 +84,39 @@ async def iot_runtime(app):
         for task in (consumer, watchdog):
             with suppress(asyncio.CancelledError):
                 await task
+        if worker:
+            worker_stopping.set()
+            await worker
+        if app.state.database:
+            app.state.database.close()
 
 
 async def watch_silence(service):
+    tick = 0
     while True:
         service.alerts.scan(datetime.now(UTC))
+        if tick % 20 == 0 and isinstance(service.repository, PostgresTelemetry):
+            ids = {asset for asset, _ in service.latest}
+            states = {asset: snapshot(service.asset(asset)) for asset in ids}
+            incidents = [dict(row) for row in service.alerts.history.values()]
+            try:
+                await asyncio.to_thread(service.repository.persist_monitor, states, incidents)
+            except Exception:
+                service.counters["monitor_write_error"] += 1
+                logging.getLogger(__name__).warning("Persistent monitor write failed")
+        tick += 1
         await asyncio.sleep(0.25)
+
+
+async def job_worker(database, stopping):
+    while not stopping.is_set():
+        try:
+            active = await asyncio.to_thread(run_once, database)
+        except Exception:
+            logging.getLogger(__name__).warning("Job worker database unavailable")
+            active = False
+        with suppress(TimeoutError):
+            await asyncio.wait_for(stopping.wait(), timeout=0.1 if active else 2)
 
 
 @router.get("/status")

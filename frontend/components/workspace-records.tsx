@@ -1,0 +1,105 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
+export type Row = Record<string, unknown>;
+export type Api = (path:string, method?:string, body?:Row) => Promise<Row>;
+
+const fixed = ["Assets","Alerts","Work orders","Predictions","Inspections","Jobs"] as const;
+const paths = ["assets","alerts","work-orders","history/predictions","history/inspections","jobs"];
+const keys = ["assets","alerts","orders","items","items","jobs"];
+const sensorCodes = ["pressure","flow","fluid_temperature","vibration","ambient_temperature",
+  "speed","current","power","leakage_proxy"];
+
+export function WorkspaceRecords({path,role,api}: {path:string;role:string;api:Api}) {
+  const [tab,setTab] = useState(0);
+  const [rows,setRows] = useState<Row[]>([]);
+  const [asset,setAsset] = useState("");
+  const [sensor,setSensor] = useState("");
+  const [extra,setExtra] = useState<Row[]>([]);
+  const [sensorRows,setSensorRows] = useState<Row[]>([]);
+  const [message,setMessage] = useState("");
+  const configure = ["owner","admin","engineer"].includes(role);
+
+  async function load(index:number) {
+    setTab(index); setRows([]); setExtra([]); setMessage("Loading…");
+    try {
+      const result = await api(path + "/" + paths[index]);
+      const items = result[keys[index]] as Row[];
+      setRows(items);
+      setMessage(items.length ? "" : "No records yet.");
+    } catch { setMessage("Records could not be loaded."); }
+  }
+
+  async function mutate(event:FormEvent<HTMLFormElement>, suffix:string, method="POST") {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      await api(path+suffix,method,data);
+      await load(tab);
+    } catch { setMessage("The change could not be saved."); }
+  }
+
+  async function readAsset(kind:"sensors"|"telemetry"|"snapshots", selected=asset) {
+    try {
+      const query = kind === "telemetry" ? "?sensor_id="+encodeURIComponent(sensor) : "";
+      const data = await api(path+"/assets/"+selected+"/"+kind+query);
+      const items = data[kind === "telemetry" ? "events" : kind] as Row[];
+      if (kind === "sensors") setSensorRows(items);
+      setExtra(items);
+      setMessage(items.length ? "" : "No records yet.");
+    } catch { setMessage("Asset history could not be loaded."); }
+  }
+
+  async function action(suffix:string, method="POST", payload?:Row) {
+    try { await api(path+suffix,method,payload); await load(tab); }
+    catch { setMessage("The requested action could not be completed."); }
+  }
+  return <section className="panel iot-pane">
+    <h2>Workspace records</h2>
+    <div className="iot-actions">{fixed.map((label,index) => <button key={label} type="button"
+      aria-pressed={tab===index} onClick={()=>void load(index)}>{label}</button>)}</div>
+    <p role="status">{message}</p>
+    {tab===0 && configure && <form className="account-fields" onSubmit={e=>void mutate(e,"/assets")}>
+      <label>Asset name<input name="name" required maxLength={128}/></label>
+      <label>Asset code<input name="external_id" pattern="hydraulic-[0-9]{3}" placeholder="hydraulic-001" required/></label>
+      <button>Create asset</button>
+    </form>}
+    {tab===0 && asset && <>
+      <h3>Selected asset</h3>
+      {configure && <form className="account-fields" onSubmit={e=>void mutate(e,"/assets/"+asset+"/sensors")}>
+        <label>Sensor code<select name="code">{sensorCodes.map(code=><option key={code}>{code}</option>)}</select></label>
+        <button>Configure sensor</button>
+      </form>}
+      <div className="iot-actions">
+        <button type="button" onClick={()=>void readAsset("sensors")}>Sensors</button>
+        <button type="button" onClick={()=>void readAsset("snapshots")}>Twin snapshots</button>
+        <label>History sensor<select value={sensor} onChange={e=>setSensor(e.target.value)}>
+          <option value="">Choose sensor</option>
+          {sensorRows.map(row=><option key={String(row.id)} value={String(row.id)}>{String(row.code)}</option>)}
+        </select></label>
+        <button type="button" disabled={!sensor} onClick={()=>void readAsset("telemetry")}>Telemetry</button>
+      </div>
+      {extra.length>0 && <pre>{JSON.stringify(extra,null,2)}</pre>}
+    </>}
+    {tab===2 && configure && <form className="account-fields" onSubmit={e=>void mutate(e,"/work-orders")}>
+      <label>Asset identifier<input name="asset_id" defaultValue={asset} required/></label>
+      <label>Work order title<input name="title" required maxLength={240}/></label>
+      <button>Create work order</button>
+    </form>}
+    {tab===5 && configure && <button type="button"
+      onClick={()=>void action("/jobs","POST",{kind:"report",idempotency_key:crypto.randomUUID()})}>Queue workspace report</button>}
+    <ul>{rows.map(row=><li key={String(row.id)}>
+      <details><summary>{String(row.name ?? row.title ?? row.rule ?? row.kind ?? row.id)}</summary>
+        <pre>{JSON.stringify(row,null,2)}</pre></details>
+      {tab===0 && <button type="button" onClick={()=>{
+        setAsset(String(row.id)); setSensor(""); setSensorRows([]); void readAsset("sensors",String(row.id));
+      }}>Explore {String(row.name)}</button>}
+      {tab===1 && role!=="viewer" && row.state==="open" &&
+        <button type="button" onClick={()=>void action("/alerts/"+row.id+"/acknowledge")}>Acknowledge</button>}
+      {tab===2 && configure && ["open","in_progress"].includes(String(row.status)) &&
+        <button type="button" onClick={()=>void action("/work-orders/"+row.id,"PATCH",
+          {status:row.status==="open"?"in_progress":"closed"})}>{row.status==="open"?"Start":"Close"}</button>}
+    </li>)}</ul>
+  </section>;
+}
