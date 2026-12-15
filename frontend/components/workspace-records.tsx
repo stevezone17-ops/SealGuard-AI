@@ -2,6 +2,7 @@
 
 import { useRef,useState, type FormEvent } from "react";
 import {AssetFleet} from "./asset-fleet";
+import {SensorChart} from "./sensor-chart";
 
 export type Row = Record<string, unknown>;
 export type Api = (path:string, method?:string, body?:Row) => Promise<Row>;
@@ -85,7 +86,10 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
         </select></label>
         <button type="button" disabled={!sensor} onClick={()=>void readAsset("telemetry")}>Telemetry</button>
       </div>
-      {extra.length>0 && <pre>{JSON.stringify(extra,null,2)}</pre>}
+      {extra.length>0 && typeof extra[0].event_time==="string" ?
+        <SensorChart key={asset+sensor} label="Historical telemetry" unit={String(extra[0].unit??"")}
+          points={extra.map(row=>({time:String(row.event_time),value:typeof row.value==="number"?row.value:null}))}/>:
+        extra.length>0 && <pre>{JSON.stringify(extra,null,2)}</pre>}
     </>}
     {tab===2 && configure && <form className="account-fields" onSubmit={e=>void mutate(e,"/work-orders")}>
       <label>Asset identifier<input name="asset_id" defaultValue={asset} required/></label>
