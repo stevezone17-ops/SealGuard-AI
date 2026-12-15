@@ -215,8 +215,15 @@ async def simulate(app, simulator, speed):
     publisher = MQTTTransport() if transport else None
     if publisher:
         publisher.start()
+    announced = False
     try:
         while simulator.state in {"running", "paused"}:
+            if publisher and publisher.ready.is_set() and not announced:
+                for index in range(simulator.config.assets):
+                    publisher.publish_event(
+                        f"hydraulic-{index + 1:03d}", simulator.run_id, "simulation_started"
+                    )
+                announced = True
             if simulator.state == "running":
                 elapsed = simulator.tick / simulator.config.sample_hz
                 simulator.start = datetime.now(UTC) - timedelta(seconds=elapsed)

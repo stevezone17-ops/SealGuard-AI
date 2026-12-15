@@ -1,4 +1,7 @@
+import json
 import os
+import subprocess
+import sys
 import time
 from datetime import UTC, datetime
 from queue import Queue
@@ -13,6 +16,68 @@ from app.main import create_app
 from app.schemas.telemetry import Telemetry
 from app.services.mqtt import MQTTTransport
 from app.services.simulator import SimulationConfig, Simulator
+
+
+def broker_observer(messages):
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    client.username_pw_set(
+        os.environ["SEALGUARD_MQTT_USERNAME"], os.environ["SEALGUARD_MQTT_PASSWORD"]
+    )
+    ready = Event()
+    client.on_subscribe = lambda *_: ready.set()
+    client.on_connect = lambda c, *_: c.subscribe("sealguard/v1/#", qos=1)
+    client.on_message = lambda _, __, msg: messages.put(
+        (msg.topic, json.loads(msg.payload), msg.retain)
+    )
+    client.connect("127.0.0.1", int(os.getenv("SEALGUARD_MQTT_PORT", "18883")), 15)
+    client.loop_start()
+    assert ready.wait(10)
+    return client
+
+
+def next_matching(messages, topic, state):
+    deadline = time.monotonic() + 10
+    while True:
+        actual_topic, payload, retained = messages.get(
+            timeout=max(0.01, deadline - time.monotonic())
+        )
+        if actual_topic == topic and (payload.get("state") or payload.get("kind")) == state:
+            return retained
+
+
+@pytest.mark.skipif(os.getenv("SEALGUARD_TEST_MQTT") != "1", reason="Requires local MQTT broker")
+def test_retained_lifecycle_and_will():
+    publisher = MQTTTransport()
+    publisher.start()
+    assert publisher.ready.wait(10)
+    messages = Queue()
+    observer = broker_observer(messages)
+    try:
+        assert next_matching(messages, publisher.status_topic, "online")
+        assert publisher.publish_event("hydraulic-001", "fixture", "simulation_started")
+        assert not next_matching(
+            messages, "sealguard/v1/assets/hydraulic-001/events", "simulation_started"
+        )
+        publisher.close()
+        assert not next_matching(messages, publisher.status_topic, "stopped")
+        command = (
+            "from app.services.mqtt import MQTTTransport; import time; "
+            "p=MQTTTransport(); p.start(); assert p.ready.wait(10); "
+            "print(p.status_topic,flush=True); time.sleep(40)"
+        )
+        child = subprocess.Popen([sys.executable, "-c", command], stdout=subprocess.PIPE, text=True)
+        try:
+            topic = child.stdout.readline().strip()
+            assert topic
+            next_matching(messages, topic, "online")
+        finally:
+            child.kill()
+            child.communicate(timeout=5)
+        next_matching(messages, topic, "lost")
+    finally:
+        observer.disconnect()
+        observer.loop_stop()
+        publisher.close()
 
 
 @pytest.mark.skipif(os.getenv("SEALGUARD_TEST_MQTT") != "1", reason="Requires local MQTT broker")
