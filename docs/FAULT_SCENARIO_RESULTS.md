@@ -8,3 +8,8 @@ false-positive rate 0.00 and false-negative rate 0.50. These are synthetic
 scenario results for the stated event matching rule. Silence is surfaced
 through stale/offline twin state. Browser latency, broker reconnection time
 and peak memory were not measured in this benchmark.
+
+The reliability follow-up supersedes the original silence results above.
+The dedicated watchdog detected all 10 held-out communication-loss
+incidents. See the updated matching protocol and measured results.
+[Resource and alert evaluation](IOT_RESOURCE_EVALUATION.md)

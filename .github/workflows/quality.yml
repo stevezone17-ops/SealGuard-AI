@@ -33,6 +33,7 @@ jobs:
       SEALGUARD_MQTT_USERNAME: sealguard-ci
       SEALGUARD_MQTT_PASSWORD: isolated-ci-broker
       SEALGUARD_TEST_MQTT: "1"
+      SEALGUARD_TEST_MQTT_RESTART: "1"
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
