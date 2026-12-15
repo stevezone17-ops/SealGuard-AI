@@ -102,3 +102,12 @@ a { text-decoration: underline; text-underline-offset: .2em; }
 .vision-images img { display: block; width: 100%; height: auto; }
 .vision-overlay { position: relative; }
 .vision-overlay img + img { position: absolute; inset: 0; }
+.iot-workspace { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr)); gap:1rem; }
+.iot-pane { min-width:0; padding:1.25rem; display:grid; align-content:start; gap:.75rem; }
+.iot-pane label { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.iot-pane dl { display:grid; grid-template-columns:1fr 1fr; gap:.4rem; }
+.iot-pane svg { width:100%; color:#54cdbd; }
+.iot-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.iot-pane button,.iot-pane select { border:1px solid #738489; border-radius:.25rem; padding:.35rem .65rem; }
+.iot-pane button[aria-pressed=true] { border-color:#54cdbd; }
+.iot-pane time { overflow-wrap:anywhere; }
