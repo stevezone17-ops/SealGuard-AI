@@ -48,6 +48,7 @@ async def iot_runtime(app):
         transport.start()
     app.state.iot_transport = transport
     consumer = asyncio.create_task(service.consume())
+    watchdog = asyncio.create_task(watch_silence(service))
     try:
         yield
     finally:
@@ -60,8 +61,16 @@ async def iot_runtime(app):
             transport.close()
         await service.queue.join()
         consumer.cancel()
-        with suppress(asyncio.CancelledError):
-            await consumer
+        watchdog.cancel()
+        for task in (consumer, watchdog):
+            with suppress(asyncio.CancelledError):
+                await task
+
+
+async def watch_silence(service):
+    while True:
+        service.alerts.scan(datetime.now(UTC))
+        await asyncio.sleep(0.25)
 
 
 @router.get("/status")
@@ -123,7 +132,10 @@ async def stream(request: Request):
 
 
 def install_iot(app):
-    app.state.iot = Ingestion()
+    settings = app.state.settings
+    app.state.iot = Ingestion(
+        silence_seconds=settings.iot_silence_seconds, recovery_samples=settings.iot_recovery_samples
+    )
     app.state.simulator = None
     app.state.simulation_task = None
     app.include_router(router)

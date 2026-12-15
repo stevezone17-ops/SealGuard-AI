@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     data_root: Path = Path(__file__).resolve().parents[3] / "data"
     mqtt_enabled: bool = False
+    iot_silence_seconds: float = Field(default=8, ge=1, le=600)
+    iot_recovery_samples: int = Field(default=2, ge=1, le=20)
     iot_retention_days: int = Field(default=7, ge=1, le=90)
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 

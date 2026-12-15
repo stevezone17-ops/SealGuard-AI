@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class Ingestion:
-    def __init__(self, capacity=1024):
+    def __init__(self, capacity=1024, silence_seconds=8, recovery_samples=2):
         self.queue = asyncio.Queue(maxsize=capacity)
         self.counters = Counter()
         self.latest = {}
@@ -21,7 +21,7 @@ class Ingestion:
         self.latencies = deque(maxlen=256)
         self.streams = 0
         self.repository = None
-        self.alerts = Alerts()
+        self.alerts = Alerts(silence_seconds, recovery_samples)
 
     def enqueue(self, topic, payload):
         if len(payload) > MAX_PAYLOAD:
@@ -63,7 +63,9 @@ class Ingestion:
             self.counters["out_of_order"] += 1
         else:
             self.latest[key] = received
-            self.alerts.observe(event)
+            self.alerts.contact(event, received.ingested_at)
+            if received.ingested_at - event.event_time < self.alerts.silence:
+                self.alerts.observe(event)
         self.counters["accepted"] += 1
         self.latencies.append((received.ingested_at - event.event_time).total_seconds() * 1000)
 
