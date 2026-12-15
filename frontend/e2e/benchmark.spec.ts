@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
-test("displays real predictions or the unavailable state", async ({ page }) => {
+test("displays real predictions or the unavailable state", async ({ page },info) => {
   await page.goto("/dashboard/predictive-maintenance");
   const run = page.getByRole("button", { name: "Run prediction" });
   await expect(page.getByText("Synthetic AI4I benchmark", { exact: false })).toBeVisible();
@@ -20,4 +21,6 @@ test("displays real predictions or the unavailable state", async ({ page }) => {
   await page.getByRole("link", { name: "Model Performance" }).click();
   await expect(page.getByRole("heading", { name: "Model Performance" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Held-out model results" })).toBeVisible();
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
+  await page.screenshot({path:info.outputPath("model-performance.png"),fullPage:true});
 });
