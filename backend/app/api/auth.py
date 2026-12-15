@@ -87,6 +87,11 @@ def database(request):
     return result
 
 
+def research_inference(request: Request):
+    if request.app.state.database is not None:
+        raise HTTPException(404)
+
+
 def mutation(request: Request):
     origin = request.headers.get("origin")
     if origin and origin not in request.app.state.settings.cors_origins:

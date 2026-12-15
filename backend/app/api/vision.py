@@ -7,10 +7,11 @@ import sys
 import time
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
+from app.api.auth import research_inference
 from app.api.predictions import ROOT, read_json
 
 router = APIRouter(prefix="/api/v1/vision", tags=["vision"])
@@ -109,7 +110,7 @@ def inspect_bytes(request, payload, identifier):
         raise HTTPException(503) from None
 
 
-@router.post("/inspect")
+@router.post("/inspect", dependencies=[Depends(research_inference)])
 async def inspect(request: Request, model: str = ""):
     if gate.locked():
         raise HTTPException(429)

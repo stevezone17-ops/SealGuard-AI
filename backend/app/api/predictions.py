@@ -8,8 +8,10 @@ from time import perf_counter
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.api.auth import research_inference
 
 router = APIRouter(prefix="/api/v1", tags=["models"])
 ROOT = Path(__file__).resolve().parents[3]
@@ -175,16 +177,16 @@ def predict(request: Request, identifier: str, values: Measurements | Cycle) -> 
     }
 
 
-@router.post("/predictions/ai4i")
+@router.post("/predictions/ai4i", dependencies=[Depends(research_inference)])
 def predict_ai4i(request: Request, payload: Measurements) -> dict:
     return predict(request, "ai4i", payload)
 
 
-@router.post("/predictions/hydraulic")
+@router.post("/predictions/hydraulic", dependencies=[Depends(research_inference)])
 def predict_hydraulic(request: Request, payload: Cycle) -> dict:
     return predict(request, payload.model, payload)
 
 
-@router.post("/predictions/anomaly")
+@router.post("/predictions/anomaly", dependencies=[Depends(research_inference)])
 def predict_anomaly(request: Request, payload: Measurements) -> dict:
     return predict(request, "ai4i-anomaly", payload)
