@@ -1,0 +1,13 @@
+# Simulation evaluation
+
+Run tests on a 40-second simulated clock with fault onset at second 5,
+1 Hz sampling, one and four assets, and held-out seeds 127 and 241.
+Rules were fixed before running the experiments. For each asset, match its
+first qualifying alert at or after onset to the one injected incident.
+Communication loss suppresses generation rather than modeling packet loss.
+A telemetry-threshold alert cannot detect silence by itself.
+
+Run the benchmark with `scripts/run-scenario.ps1`. Historical replay
+supports one UCI hydraulic cycle and channel at a time. The replay preserves
+original sampling intervals and labels its provenance. Replay timestamps
+are rebased to the command start and are not original capture times.
