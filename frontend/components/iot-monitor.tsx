@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {SensorChart} from "./sensor-chart";
+import {HydraulicSchematic} from "./hydraulic-schematic";
 
 type Reading = {event: {asset_id:string; sensor_id:string; value:number|null; unit:string;
   event_time:string; provenance:string; sequence:number; run_id:string}, ingested_at:string;
@@ -9,7 +10,6 @@ type Reading = {event: {asset_id:string; sensor_id:string; value:number|null; un
 type Alert = {id:string; asset_id:string; explanation:string; severity:string; acknowledged:boolean;
   resolved_at:string|null; event_time:string; value:number|null; unit:string};
 type Status = {transport:string; connected:boolean; counters:Record<string,number>; mean_ingestion_ms:number|null};
-const components = ["Reservoir","Pump","Valve","Actuator","Cooler","Accumulator","Seal"];
 const scenarios = ["normal","leakage","pressure","overheating","vibration","pump_degradation",
   "sensor_malfunction","communication_loss","combined"];
 const sensors = ["pressure","fluid_temperature","ambient_temperature","flow","speed","current",
@@ -43,6 +43,7 @@ export function IotMonitor() {
   const [twin, setTwin] = useState<{state:string; health_index:number|null}>();
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(0);
+  const [timeline,setTimeline] = useState<{time:string;text:string}[]>([]);
 
   useEffect(() => {
     const stream = new EventSource("/api/iot/stream");
@@ -97,7 +98,10 @@ export function IotMonitor() {
       setMessage("");
       const result = await response.json();
       if (alert) setAlerts(previous => previous.map(item => item.id === alert ? result : item));
-      else setState(result.state);
+      else {
+        setState(result.state);
+        setTimeline(previous=>[{time:new Date().toISOString(),text:`${action} · ${scenario} · ${asset}`},...previous].slice(0,50));
+      }
     } catch { setMessage("The requested action is unavailable."); }
   }
   const selected = records.filter(item => item.event.asset_id === asset);
@@ -133,6 +137,7 @@ export function IotMonitor() {
     </section>
     <section className="panel iot-pane" aria-label="Simulation controls">
       <h2>Simulation controls</h2>
+      <p>SIMULATION CONTROLS — NOT PHYSICAL EQUIPMENT CONTROLS</p>
       <label>Asset <select value={asset} onChange={e => setAsset(e.target.value)}>
         {knownAssets.map(id => <option key={id}>{id}</option>)}</select></label>
       <label>Scenario <select value={scenario} onChange={e => setScenario(e.target.value)}>
@@ -168,16 +173,18 @@ export function IotMonitor() {
     </section>
     <section className="panel iot-pane" aria-label="Hydraulic schematic">
       <h2>Simulated hydraulic circuit</h2>
-      <div className="iot-actions">{components.map(name => <button type="button" key={name}
-        aria-pressed={component === name} onClick={() => setComponent(name)}>{name}</button>)}</div>
-      <svg viewBox="0 0 600 135" role="img" aria-label={`Hydraulic circuit. Selected component ${component}`}>
-        <path d="M45 65H555V112H45Z M210 65V25H385V65" fill="none" stroke="currentColor"/>
-        {components.map((name,i) => <circle key={name} cx={45+i*85} cy={65}
-          r={component === name ? 14 : 9} fill="currentColor"/>)}
-      </svg>
+      <HydraulicSchematic selected={component} onSelect={setComponent}/>
       <h3>{component}</h3>
+      <p>Associated asset: {asset} · Asset condition: {twin?.state??"Insufficient data"}</p>
+      <p>Condition is asset-level. Component-specific fault attribution is unavailable.</p>
       <ul>{selected.filter(item => componentSensors[component]?.includes(item.event.sensor_id)).map(({event}) =>
-        <li key={event.sensor_id}>{event.sensor_id} · {event.value ?? "Missing"} {event.unit}</li>)}</ul>
+        <li key={event.sensor_id}>{event.sensor_id} · {event.value ?? "Missing"} {event.unit}
+          <time> · {event.event_time}</time>{now>Date.parse(event.event_time)+5000?" · STALE":""}</li>)}</ul>
+      {!componentSensors[component]&&<p>No modeled sensor association for this component.</p>}
+      <details><summary>Recorded asset alerts</summary><ul>{alerts.filter(alert=>alert.asset_id===asset).slice(0,25)
+        .map(alert=><li key={alert.id}>{alert.event_time} · {alert.explanation}</li>)}</ul></details>
+      <details><summary>Session simulation timeline</summary><p>Successful controls in this browser session; not persisted operating history.</p>
+        <ol>{timeline.map((event,index)=><li key={index}><time>{event.time}</time> · {event.text}</li>)}</ol></details>
     </section>
     <section className="panel iot-pane" aria-label="Alert history">
       <h2>Alert history</h2>
