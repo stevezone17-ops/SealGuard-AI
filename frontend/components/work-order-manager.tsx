@@ -75,7 +75,7 @@ export function WorkOrderManager({workspace,role}:{workspace:string;role:string}
     {orders.length?<DataTable caption="Operational maintenance records" headers={["Title","State","Priority","Assignee","Schedule / due","Completion","Actions"]}>
       {orders.map(order=><tr key={String(order.id)}><th scope="row">{String(order.title)}</th><td>{String(order.status)}</td><td>{String(order.priority)}</td>
         <td>{String(order.assignee_id??"Unassigned")}</td><td>{String(order.scheduled_at??"Unscheduled")} / {String(order.due_at??"No due date")}</td>
-        <td>{String(order.completed_at??"Not completed")}<p>{String(order.completion_information??"")}</p></td><td>
+        <td>{String(order.completed_at??"Completion timestamp not recorded")}<p>{String(order.completion_information??"")}</p></td><td>
           {(configure||role==="operator"&&order.assignee_id===actor)&&<button type="button" onClick={()=>{setSelected(order);void activity(String(order.id));focusForm();}}>Edit {String(order.title)}</button>}
           <button type="button" onClick={()=>void activity(String(order.id))}>Activity: {String(order.title)}</button></td></tr>)}
     </DataTable>:<EmptyState title="No maintenance records returned"/>}

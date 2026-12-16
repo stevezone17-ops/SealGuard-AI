@@ -1,5 +1,5 @@
 # Asset fleet interface
 
-Search matches the name and external identifier within the bounded API response. Sorting supports both fields. Pagination displays ten records per page and clamps after filtering. The identifier column can be hidden. Each row opens existing sensor configuration, twin snapshot and sensor history actions. Health remains Snapshot required until actual snapshot records are queried. The UI never substitutes a synthetic health score.
+The dedicated authenticated fleet searches, filters, sorts and pages in PostgreSQL. Pages contain 20 records, with full matching counts and UUID tie-breaks. Search treats SQL wildcard characters literally. Recorded conditions come from the latest stored snapshot and remain insufficient_data when absent. Open asset details for actual metadata, components, readings and associated histories.
 
-Permissions remain enforced by the backend. Creation controls are available to owner, admin and engineer roles. Historical records are read through the selected workspace and asset identifiers.
+The older account console retains its bounded client-side ten-row table for compatibility; it is not the scalable fleet interface and its local search is explicitly page bounded. Workspace overview totals use independent full database aggregates. Permissions remain enforced by the backend. See FRONTEND_ROUTE_MAP.md and FLEET_AGGREGATION_VERIFICATION.md.

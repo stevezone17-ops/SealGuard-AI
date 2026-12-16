@@ -1,5 +1,5 @@
-# Executive workspace dashboard
+# Executive dashboard
 
-The authenticated overview reads the six existing workspace endpoints. Values count the first bounded response page, rather than claiming fleet-wide totals. Mutation completion refreshes the overview; workspace replacement discards pending reads. A failed source displays Unavailable. No inferred health, uptime, savings or maintenance probability is displayed.
+The authenticated overview uses database-wide workspace aggregates, recorded condition/state breakdowns and sensor freshness summaries. It no longer computes totals from first-page list lengths. Actor-scoped jobs remain distinct from workspace-wide records. Counts refresh after successful mutations and fail explicitly when unavailable.
 
-Desktop and Pixel 7 browser registration, sign-in, workspace creation, asset creation and sign-out passed against PostgreSQL. Axe WCAG 2 A/AA checks passed on both layouts. Screenshots are retained outside Git in data/phase7-fleet-final.
+Dedicated module links lead to operational records and asset details. Research simulation and authenticated database mode remain separate. Definitions, synthetic fixture validation and actual query timing are documented in DASHBOARD_METRIC_DEFINITIONS.md and FLEET_AGGREGATION_VERIFICATION.md. See PHASE_7_COMPLETION.md for regression, screenshots and pending human review.

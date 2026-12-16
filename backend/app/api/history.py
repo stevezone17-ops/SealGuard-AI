@@ -112,7 +112,16 @@ def list_history(
     after: UUID | None = None,
 ):
     table = HISTORY[kind]
-    stmt = select(table).where(table.c.workspace_id == workspace_id)
+    stmt = select(table)
+    if table in (predictions, visual):
+        stmt = select(table, inspections.c.asset_id).join(
+            inspections,
+            (
+                (table.c.workspace_id == inspections.c.workspace_id)
+                & (table.c.inspection_id == inspections.c.id)
+            ),
+        )
+    stmt = stmt.where(table.c.workspace_id == workspace_id)
     if after:
         stmt = stmt.where(table.c.id > after)
     with database(request).engine.connect() as conn:

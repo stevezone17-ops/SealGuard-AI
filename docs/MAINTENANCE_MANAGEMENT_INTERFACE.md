@@ -1,5 +1,5 @@
 # Maintenance management interface
 
-The existing asset-scoped work order API supports creation with title and asset identifier. The table shows actual status and timestamp, with bounded-page search and filtering. Open orders can start or cancel; in-progress orders can close or cancel. Closed/canceled orders expose no further mutation. Configuration controls require owner/admin/engineer UI roles and backend authorization remains mandatory.
+Dedicated maintenance now supports eligible assignee, priority, timezone-aware schedule/due dates, notes, completion actor/time/information and persisted activity. Configuration roles manage assignment and scheduling. Assigned operators can perform permitted status/notes/completion updates. Viewers cannot mutate. Backend assignment validates active authorized membership, and status transitions reject reopening terminal records.
 
-The schema has no assignee, priority, due date or scheduling field. Those capabilities are unavailable; the interface does not fabricate persistence. Original records remain expandable for audit inspection.
+Legacy records are preserved; missing historical completion timestamps are labeled not recorded rather than treated as proof of unfinished work. The older console retains basic creation/status actions for compatibility. See MAINTENANCE_WORKFLOW_VERIFICATION.md for migrations and authorization tests, and DASHBOARD_USER_GUIDE.md for user workflow. No physical maintenance instructions are generated from synthetic research alerts.

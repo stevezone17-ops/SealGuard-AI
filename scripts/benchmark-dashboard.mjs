@@ -35,7 +35,7 @@ try{
   servers.push(spawn(python,["-m","uvicorn","app.main:app","--host","127.0.0.1","--port",apiArg],{cwd:path.join(checkout,"backend"),env,windowsHide:true,stdio:["ignore",log.fd,log.fd]}));
   await ready(apiURL+"/health");
   results.dataset_status=await (await fetch(apiURL+"/api/v1/datasets/status")).json();
-  servers.push(spawn(process.execPath,[path.join(root,"frontend/node_modules/next/dist/bin/next"),"start","--port",webArg],{cwd:path.join(checkout,"frontend"),env,windowsHide:true,stdio:["ignore",log.fd,log.fd]}));
+  servers.push(spawn(process.execPath,[path.join(root,"frontend/node_modules/next/dist/bin/next"),"start","--hostname","127.0.0.1","--port",webArg],{cwd:path.join(checkout,"frontend"),env,windowsHide:true,stdio:["ignore",log.fd,log.fd]}));
   await ready(webURL);
   browser=await chromium.launch({channel:"msedge",headless:true});
   results.browser=browser.version();

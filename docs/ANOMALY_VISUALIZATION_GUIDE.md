@@ -1,5 +1,5 @@
 # Anomaly visualization guide
 
-Use shared image zoom, native scroll panning, overlay opacity and heatmap/mask visibility controls. Reset restores zoom and opacity. Original and returned images share geometry. No calibrated heatmap color scale is available.
+Use shared zoom, native panning, opacity and visibility controls to review the original, genuine heatmap and binary mask. Original-coordinate alignment and frozen thresholds remain unchanged. The numeric inferno legend is generated from the same palette as the heatmap and labels the actual clipped anomaly-score normalization. It is not a calibrated defect-probability scale.
 
-See the [engineering contract](VISUAL_INSPECTION_WORKSPACE.md) for implementation scope and limitations.
+The API reports display bounds, actual data range, frozen pixel threshold and normalization. No bounding box or defect type is invented by the UI. Low mask IoU remains a localization limitation. See TELEMETRY_ANOMALY_REFINEMENT_VERIFICATION.md and PHASE_7_COMPLETION.md.

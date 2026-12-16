@@ -1,5 +1,3 @@
 # Maintenance dashboard
 
-Select Work orders in the authenticated workspace. Search and state filters cover returned records only. The actual schema supplies asset, title, status and timestamp; assignment, priority and due dates are unavailable.
-
-See the [engineering contract](MAINTENANCE_MANAGEMENT_INTERFACE.md) for implementation scope and limitations.
+Open Maintenance work orders in the selected authenticated workspace. Use server-scoped asset lookup, assignment, priority, dates, notes and completion controls. Activity records identify actual actors and changes; old records have no invented historical actions. See MAINTENANCE_MANAGEMENT_INTERFACE.md and MAINTENANCE_WORKFLOW_VERIFICATION.md for the current contract.

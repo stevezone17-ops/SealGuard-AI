@@ -37,3 +37,23 @@ def test_workspace_prediction_history(tmp_path, monkeypatch):
         path = "/history/predictions/" + result.json()["history_id"]
         assert client.get(f"{base}/{workspace}{path}").status_code == 200
         assert client.get(f"{base}/{other}{path}").status_code == 404
+        asset = client.post(
+            f"{base}/{workspace}/assets",
+            json={"name": "Associated fixture", "external_id": "hydraulic-001"},
+        ).json()["id"]
+        associated = client.post(
+            f"{base}/{workspace}/predict/ai4i", params={"asset_id": asset}, json=payload
+        )
+        assert associated.status_code == 200
+        items = client.get(f"{base}/{workspace}/history/predictions").json()["items"]
+        assert {row["asset_id"] for row in items} == {None, asset}
+        assert (
+            client.get(f"{base}/{workspace}/assets/{asset}/overview").json()["predictions"][0]["id"]
+            == associated.json()["history_id"]
+        )
+        assert (
+            client.post(
+                f"{base}/{other}/predict/ai4i", params={"asset_id": asset}, json=payload
+            ).status_code
+            == 404
+        )

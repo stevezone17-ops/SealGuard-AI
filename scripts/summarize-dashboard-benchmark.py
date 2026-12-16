@@ -15,7 +15,9 @@ current = json.loads(
 
 assert baseline["hardware"] == current["hardware"], "Hardware/runtime mismatch"
 assert baseline["browser"] == current["browser"], "Browser version mismatch"
-assert baseline["dataset_status"] == current["dataset_status"], "Dataset readiness inputs differ"
+assert baseline["dataset_status"] == current["dataset_status"], (
+    "Dataset readiness inputs differ"
+)
 assert len(baseline["samples"]) == len(current["samples"]) == 10
 
 
