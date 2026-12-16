@@ -67,7 +67,7 @@ History/report views support bounded page filtering, authorized visible CSV expo
 | Research browser regression | 12 passed, 4 mode-specific skips; final overview retest 2 desktop + 2 mobile passed |
 | MQTT-to-browser regression | 1 passed against actual Mosquitto; 24 traced samples |
 | ESLint / TypeScript / production build | Passed; production BUILD_ID verified |
-| GitHub Actions | Pending final pushed commit |
+| GitHub Actions | All five jobs passed for implementation commit 7ce3da9: [push run 45](https://github.com/stevezone17-ops/SealGuard-AI/actions/runs/49758741389) and [PR run 46](https://github.com/stevezone17-ops/SealGuard-AI/actions/runs/49758820060) |
 | Human manual keyboard review | Unavailable; automated browser keyboard checks are recorded separately |
 
 Tests use the local existing PostgreSQL service and actual local Mosquitto. The MQTT subprocess test initially failed when run from the repository root; rerunning from its documented backend directory passed. Browser runs found and corrected dark-theme contrast, metric definition-list markup, stale counts, mobile table sizing, stale job state handling and a cold-start prediction proxy timeout. The proxy now allows a bounded 60 seconds for research model initialization. A later local overview retest hit Windows commit-memory exhaustion; task-owned test processes were cleaned up and separate desktop/mobile runs passed. Other applications were preserved. Warnings remain from Starlette/httpx and scientific-library deprecations. No certificate verification was disabled.
@@ -108,7 +108,7 @@ All implementation pushes were separate, scoped, diff-reviewed and verified agai
 | 7 | Visual inspection | b7abf4af59a8a06878adabd08f1d38fd1a89b4ec | Build, lint, 4 genuine/unavailable browser checks | Verified | Bounded implementation |
 | 8 | Alerts/maintenance | 33d527d86328659110b0b13686eb4079e8832607 | Build, lint, order browser transitions + Axe | Verified | Supported-schema implementation |
 | 9 | Reporting/history | 2dd47f5729db6b4ead27bebab107299600e983f6 | Build, lint, database export/job browsers + Axe | Verified | Bounded implementation |
-| 10 | Final regression/accessibility/performance | Enclosing verification commit; exact hash added after push | All local checks above | Pending push | Locally verified |
+| 10 | Final regression/accessibility/performance | 7ce3da90fda29a862bc95532111b7356836b99f9 | All local checks above | Verified | Scoped implementation verified |
 
 ## Windows startup
 
@@ -129,7 +129,7 @@ $env:SEALGUARD_APPLICATION_MODE='postgresql'
 .\scripts\frontend.ps1
 ```
 
-Set `SEALGUARD_DATABASE_URL` to the authorized local PostgreSQL connection before database migration/startup. `SEALGUARD_API_URL` must identify the backend if not using the default. For research mode, omit `SEALGUARD_APPLICATION_MODE` and the application database URL. MQTT startup requires `SEALGUARD_MQTT_USERNAME` and `SEALGUARD_MQTT_PASSWORD`, then `scripts/start-mqtt.ps1`. The scripts retain Docker storage on the configured D drive.
+Set `SEALGUARD_POSTGRES_PASSWORD` before starting the PostgreSQL Compose service and `SEALGUARD_DATABASE_URL` to its authorized connection before database migration/startup. Compose defaults to host port 15432; this verification used the already-running isolated PostgreSQL service on 15436. Reuse an existing service rather than creating a duplicate. `SEALGUARD_API_URL` must identify the backend if not using the default. For research mode, omit `SEALGUARD_APPLICATION_MODE` and the application database URL. MQTT startup requires `SEALGUARD_MQTT_USERNAME` and `SEALGUARD_MQTT_PASSWORD`, then `scripts/start-mqtt.ps1`. The scripts retain Docker storage on the configured D drive.
 
 ## Limitations and Phase 8 readiness
 
@@ -137,4 +137,4 @@ This is a bounded research dashboard with supported-schema workflows. Remaining 
 
 No physical industrial validation, rubber seal defect validation, real-time guarantees or production deployment readiness is claimed. Frozen Phase 3/4 limitations remain. A draft PR is required while essential acceptance gaps remain. Phase 8 readiness is conditional, not approved: resolve the gaps and review the scientific and security limitations before a separate authorization. Do not merge automatically or begin Phase 8.
 
-PR URL: pending creation after final verification push.
+Draft PR: [Phase 7 #8](https://github.com/stevezone17-ops/SealGuard-AI/pull/8). All ten milestone pushes are verified. A supplemental documentation commit records the actual final milestone hash and PR URL after creation; it does not replace any milestone.
