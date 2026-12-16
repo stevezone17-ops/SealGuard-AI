@@ -32,6 +32,21 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await page.screenshot({path:info.outputPath("workspace-fleet.png"),fullPage:true});
   await page.getByRole("navigation",{name:"Selected workspace modules"}).getByRole("link",{name:"Asset fleet",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Asset fleet",exact:true})).toBeVisible();
+  const fleetPath=new URL(page.url()).pathname.replace("/dashboard/","/api/application/");
+  await page.evaluate(async path=>{
+    for(let index=2;index<=22;index++){
+      const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name:`Synthetic fleet ${index}`,external_id:`hydraulic-${String(index).padStart(3,"0")}`})});
+      if(!response.ok)throw Error("Synthetic fixture creation failed");
+    }
+  },fleetPath);
+  await page.reload();
+  await expect(page.getByText(/22 matching assets/)).toBeVisible();
+  await page.getByRole("button",{name:"Next fleet page"}).click();
+  await expect(page.getByText(/page 2 of 2/)).toBeVisible();
+  await page.getByRole("searchbox",{name:"Server asset search"}).fill("Bench pump");
+  await expect(page.getByText(/1 matching assets/)).toBeVisible();
+  await page.screenshot({path:info.outputPath("server-fleet.png"),fullPage:true});
   await page.getByRole("link",{name:"Asset details: Bench pump"}).click();
   await expect(page.getByRole("heading",{name:"Latest available readings",exact:true})).toBeVisible();
   await page.getByRole("combobox",{name:"Sensor code",exact:true}).selectOption("pressure");

@@ -15,6 +15,7 @@ from app.api.auth import LoginBudget
 from app.api.auth import router as auth_router
 from app.api.database import router as database_router
 from app.api.datasets import router as datasets_router
+from app.api.fleet import router as fleet_router
 from app.api.history import router as history_router
 from app.api.iot import install_iot, iot_runtime
 from app.api.jobs import router as jobs_router
@@ -53,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(workspaces_router)
     app.include_router(assets_router)
+    app.include_router(fleet_router)
     app.include_router(maintenance_router)
     app.include_router(history_router)
     app.include_router(jobs_router)

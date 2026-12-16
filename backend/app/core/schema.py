@@ -241,3 +241,27 @@ audit = owned(
     label("action", 80),
     column("details", JSONB),
 )
+
+sa.Index("ix_assets_workspace_name_id", assets.c.workspace_id, assets.c.name, assets.c.id)
+sa.Index("ix_assets_workspace_created_id", assets.c.workspace_id, assets.c.created_at, assets.c.id)
+sa.Index(
+    "ix_snapshots_workspace_asset_created",
+    snapshots.c.workspace_id,
+    snapshots.c.asset_id,
+    snapshots.c.created_at,
+)
+sa.Index(
+    "ix_alerts_workspace_state_asset", alerts.c.workspace_id, alerts.c.state, alerts.c.asset_id
+)
+sa.Index(
+    "ix_orders_workspace_status_asset",
+    work_orders.c.workspace_id,
+    work_orders.c.status,
+    work_orders.c.asset_id,
+)
+sa.Index(
+    "ix_telemetry_workspace_sensor_time",
+    telemetry.c.workspace_id,
+    telemetry.c.sensor_id,
+    telemetry.c.event_time,
+)
