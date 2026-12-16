@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 type Context = {params: Promise<{path: string[]}>};
 const token = "[0-9a-fA-F-]{36}";
-const root = new RegExp(`^workspaces(?:/${token}(?:/(?:maintenance-members|fleet(?:/summary)?|assets(?:/${token}(?:/(?:sensors(?:/${token}/thresholds)?|telemetry|snapshots|overview))?)?|alerts(?:/${token}/(?:acknowledge|events))?|work-orders(?:/${token}(?:/activity)?)?|jobs(?:/${token}/cancel)?|history/(?:predictions|inspections|models)|members|runs))?)?$`);
+const root = new RegExp(`^workspaces(?:/${token}(?:/(?:explanations(?:/(?:compatibility|global|${token}))?|recommendations(?:/(?:from-diagnostic/${token}|notifications/(?:inbox|${token}/read)|${token}(?:/(?:review|work-order))?))?|maintenance-members|fleet(?:/summary)?|assets(?:/${token}(?:/(?:sensors(?:/${token}/thresholds)?|telemetry|snapshots|overview|diagnostics))?)?|alerts(?:/intelligence|/${token}/(?:acknowledge|events))?|work-orders(?:/${token}(?:/activity)?)?|jobs(?:/${token}/cancel)?|history/(?:predictions|inspections|models)|members|runs))?)?$`);
 const auth = /^auth\/(?:me|register|login|logout|change-password)$/;
 
 async function forward(request: NextRequest, {params}: Context) {

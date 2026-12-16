@@ -366,3 +366,15 @@ recommendation_events = owned(
     column("notes", sa.String(4000)),
     scoped("recommendation_id", "recommendations"),
 )
+
+notifications = owned(
+    "notifications",
+    reference("recipient_id", "users"),
+    column("recommendation_id", sa.Uuid),
+    label("message", 240),
+    column("read", sa.Boolean, server_default=sa.false()),
+    scoped("recommendation_id", "recommendations"),
+    sa.UniqueConstraint(
+        "workspace_id", "recipient_id", "recommendation_id", name="uq_notification_recipient"
+    ),
+)

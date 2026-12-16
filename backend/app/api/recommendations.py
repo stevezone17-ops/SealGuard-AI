@@ -10,6 +10,7 @@ from app.api.auth import CurrentUser, database, mutation
 from app.api.workspaces import grant
 from app.core.schema import (
     diagnostics,
+    notifications,
     recommendation_events,
     recommendations,
     work_order_activity,
@@ -80,9 +81,15 @@ def generate(workspace_id: UUID, diagnostic_id: UUID, request: Request, user: Cu
             "rule_version": "recommendation-v1",
             "human_approval_required": True,
             "supporting_evidence": evidence,
-            "suggestion": "Review telemetry connectivity and sensor completeness before interpreting equipment condition"
+            "suggestion": (
+                "Review telemetry connectivity and sensor completeness "
+                "before interpreting equipment condition"
+            )
             if evidence["missing"] or evidence["stale"]
-            else "Qualified review of sensor accuracy, operating conditions and relevant inspection history"
+            else (
+                "Qualified review of sensor accuracy, operating conditions "
+                "and relevant inspection history"
+            )
             if evidence["abnormal"]
             else "No fault-specific action supported; review routine monitoring context",
             "priority": "medium" if evidence["abnormal"] else "low",
@@ -100,7 +107,7 @@ def generate(workspace_id: UUID, diagnostic_id: UUID, request: Request, user: Cu
             )
             .on_conflict_do_nothing(constraint="uq_recommendation_source")
         )
-        return dict(
+        saved = dict(
             conn.execute(
                 select(recommendations).where(
                     recommendations.c.workspace_id == workspace_id,
@@ -110,6 +117,17 @@ def generate(workspace_id: UUID, diagnostic_id: UUID, request: Request, user: Cu
             .mappings()
             .one()
         )
+        conn.execute(
+            insert(notifications)
+            .values(
+                workspace_id=workspace_id,
+                recipient_id=user["id"],
+                recommendation_id=saved["id"],
+                message="Maintenance recommendation awaits human review",
+            )
+            .on_conflict_do_nothing(constraint="uq_notification_recipient")
+        )
+        return saved
 
 
 @router.get("/{identifier}")
@@ -207,3 +225,42 @@ def create_order(workspace_id: UUID, identifier: UUID, request: Request, user: C
             )
         )
         return {"id": order}
+
+
+@router.get("/notifications/inbox")
+def inbox(workspace_id: UUID, request: Request, user: CurrentUser):
+    with database(request).engine.connect() as conn:
+        grant(conn, workspace_id, user["id"], "read")
+        rows = (
+            conn.execute(
+                select(notifications)
+                .where(
+                    notifications.c.workspace_id == workspace_id,
+                    notifications.c.recipient_id == user["id"],
+                )
+                .order_by(notifications.c.created_at.desc())
+                .limit(100)
+            )
+            .mappings()
+            .all()
+        )
+        return {"items": [dict(row) for row in rows]}
+
+
+@router.post("/notifications/{notification_id}/read", dependencies=[Depends(mutation)])
+def mark_read(workspace_id: UUID, notification_id: UUID, request: Request, user: CurrentUser):
+    with database(request).engine.begin() as conn:
+        grant(conn, workspace_id, user["id"], "read")
+        found = conn.scalar(
+            update(notifications)
+            .where(
+                notifications.c.workspace_id == workspace_id,
+                notifications.c.id == notification_id,
+                notifications.c.recipient_id == user["id"],
+            )
+            .values(read=True)
+            .returning(notifications.c.id)
+        )
+        if found is None:
+            raise HTTPException(404)
+        return {"read": True}

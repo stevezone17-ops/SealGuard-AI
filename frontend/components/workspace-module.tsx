@@ -5,6 +5,7 @@ import {WorkspaceOverview} from "./workspace-overview";
 import {WorkspaceRecords,type Row} from "./workspace-records";
 import {AssetDetail} from "./asset-detail";
 import {FleetView} from "./fleet-view";
+import {IntelligenceWorkspace} from "./intelligence-workspace";
 import {WorkOrderManager} from "./work-order-manager";
 export function WorkspaceModule({workspace,module,role}:{workspace:string;module:string;role:string}){
   const api=useApplicationRequest();
@@ -16,6 +17,7 @@ export function WorkspaceModule({workspace,module,role}:{workspace:string;module
   useEffect(()=>{let active=true;if(history)void api(path+"/assets").then(result=>{if(active)setAssets(result.assets as Row[]);}).catch(()=>{if(active)setAssets([]);});
     return()=>{active=false;};},[path,history,api]);
   const tabs:Record<string,number>={assets:0,alerts:1,maintenance:2,predictions:3,inspections:4,jobs:5,reports:5};
+  if(module==="intelligence")return <IntelligenceWorkspace key={workspace} workspace={workspace} role={role}/>;
   if(module==="overview")return <WorkspaceOverview path={path} api={api} revision={revision}/>;
   if(module==="assets")return <FleetView workspace={workspace} role={role}/>;
   if(module==="maintenance")return <WorkOrderManager workspace={workspace} role={role}/>;
