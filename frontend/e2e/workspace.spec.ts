@@ -58,6 +58,27 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
     await moduleNav.getByRole("link",{name,exact:true}).click();
     await expect(page.getByRole("heading",{level:1,name,exact:true})).toBeVisible();
   }
+  await moduleNav.getByRole("link",{name:"Maintenance work orders",exact:true}).click();
+  await page.getByRole("combobox",{name:"Maintenance asset",exact:true}).selectOption({index:1});
+  await page.getByLabel("Work order title",{exact:true}).fill("Scheduled research review");
+  await page.getByRole("combobox",{name:"Assignee",exact:true}).selectOption({index:1});
+  await page.getByRole("combobox",{name:"Priority",exact:true}).selectOption("high");
+  await page.getByLabel("Scheduled date",{exact:true}).fill("2026-12-20T09:00");
+  await page.getByLabel("Due date",{exact:true}).fill("2026-12-21T09:00");
+  await page.getByLabel("Maintenance notes",{exact:true}).fill("Synthetic browser workflow fixture");
+  await page.getByRole("button",{name:"Save work order",exact:true}).click();
+  await page.getByRole("button",{name:"Edit Scheduled research review",exact:true}).click();
+  await page.getByRole("combobox",{name:"Priority",exact:true}).selectOption("urgent");
+  await page.getByRole("combobox",{name:"Requested status",exact:true}).selectOption("in_progress");
+  await page.getByRole("button",{name:"Save work order",exact:true}).click();
+  await expect(page.getByRole("row").filter({hasText:"Scheduled research review"})).toContainText("in_progress");
+  await page.getByRole("button",{name:"Edit Scheduled research review",exact:true}).click();
+  await page.getByRole("combobox",{name:"Requested status",exact:true}).selectOption("closed");
+  await page.getByLabel("Completion information",{exact:true}).fill("Research administration test completed");
+  await page.getByRole("button",{name:"Save work order",exact:true}).click();
+  await expect(page.getByRole("row").filter({hasText:"Scheduled research review"})).toContainText("closed");
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
+  await page.screenshot({path:info.outputPath("operational-maintenance.png"),fullPage:true});
   await moduleNav.getByRole("link",{name:"Workspaces and account",exact:true}).click();
   await expect(page.getByRole("button",{name:"Explore Bench pump"})).toBeVisible();
   await page.getByRole("button",{name:"Explore Bench pump"}).click();

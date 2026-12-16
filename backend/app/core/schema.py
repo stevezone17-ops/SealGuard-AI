@@ -190,7 +190,38 @@ work_orders = owned(
     column("asset_id", sa.Uuid),
     label("title", 240),
     label("status", 24),
+    reference("assignee_id", "users", nullable=True),
+    column("priority", sa.String(16), server_default="normal"),
+    column("scheduled_at", sa.DateTime(timezone=True), nullable=True),
+    column("due_at", sa.DateTime(timezone=True), nullable=True),
+    column("notes", sa.Text, server_default=""),
+    column("completion_information", sa.Text, server_default=""),
+    column("completed_at", sa.DateTime(timezone=True), nullable=True),
+    reference("completed_by", "users", nullable=True),
+    sa.CheckConstraint(
+        "scheduled_at IS NULL OR due_at IS NULL OR scheduled_at <= due_at", name="schedule"
+    ),
     scoped("asset_id", "assets"),
+)
+work_order_activity = owned(
+    "work_order_activity",
+    column("order_id", sa.Uuid),
+    reference("actor_id", "users"),
+    label("action", 32),
+    column("details", JSONB),
+    scoped("order_id", "work_orders"),
+)
+sa.Index(
+    "ix_work_order_activity_order",
+    work_order_activity.c.workspace_id,
+    work_order_activity.c.order_id,
+    work_order_activity.c.created_at,
+)
+sa.Index(
+    "ix_work_orders_assignee_due",
+    work_orders.c.workspace_id,
+    work_orders.c.assignee_id,
+    work_orders.c.due_at,
 )
 inspections = owned(
     "inspections",
