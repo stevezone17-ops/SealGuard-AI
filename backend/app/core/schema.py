@@ -320,3 +320,15 @@ sa.Index(
     telemetry.c.sensor_id,
     telemetry.c.event_time,
 )
+
+explanations = owned(
+    "explanations",
+    column("prediction_id", sa.Uuid),
+    label("method_version", 40),
+    column("result", JSONB),
+    scoped("prediction_id", "predictions"),
+    sa.UniqueConstraint(
+        "workspace_id", "prediction_id", "method_version", name="uq_explanation_version"
+    ),
+)
+sa.Index("ix_explanations_workspace_time", explanations.c.workspace_id, explanations.c.created_at)

@@ -2,9 +2,9 @@ name: SealGuard quality gates
 
 on:
   push:
-    branches: [main, feature/phase1-foundation, feature/phase2-data-pipeline, feature/phase3-machine-learning, feature/phase4-visual-inspection, feature/phase5-industrial-iot-digital-twin, feature/phase6-backend-database, feature/phase7-industrial-dashboard]
+    branches: [main, feature/phase1-foundation, feature/phase2-data-pipeline, feature/phase3-machine-learning, feature/phase4-visual-inspection, feature/phase5-industrial-iot-digital-twin, feature/phase6-backend-database, feature/phase7-industrial-dashboard, feature/phase8-explainable-ai-alerts]
   pull_request:
-    branches: [main]
+    branches: [main, feature/phase7-industrial-dashboard]
 
 permissions:
   contents: read
