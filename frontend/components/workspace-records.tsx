@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef,useState, type FormEvent } from "react";
+import { useEffect,useRef,useState, type FormEvent } from "react";
 import {AssetFleet} from "./asset-fleet";
 import {SensorChart} from "./sensor-chart";
 import {MaintenanceRecords} from "./maintenance-records";
@@ -25,6 +25,14 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
   const [message,setMessage] = useState("");
   const configure = ["owner","admin","engineer"].includes(role);
   const generation=useRef(0);
+  useEffect(()=>{
+    let active=true;
+    const ticket=++generation.current;
+    api(path+"/assets").then(result=>{
+      if(active&&ticket===generation.current)setRows(result.assets as Row[]);
+    }).catch(()=>{if(active&&ticket===generation.current)setMessage("Records could not be loaded.");});
+    return()=>{active=false;};
+  },[path,api]);
 
   async function load(index:number) {
     const ticket=++generation.current;
@@ -49,14 +57,16 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
   }
 
   async function readAsset(kind:"sensors"|"telemetry"|"snapshots", selected=asset) {
+    const ticket=++generation.current;
     try {
       const query = kind === "telemetry" ? "?sensor_id="+encodeURIComponent(sensor) : "";
       const data = await api(path+"/assets/"+selected+"/"+kind+query);
+      if(ticket!==generation.current)return;
       const items = data[kind === "telemetry" ? "events" : kind] as Row[];
       if (kind === "sensors") setSensorRows(items);
       setExtra(items);
       setMessage(items.length ? "" : "No records yet.");
-    } catch { setMessage("Asset history could not be loaded."); }
+    } catch { if(ticket===generation.current)setMessage("Asset history could not be loaded."); }
   }
 
   async function action(suffix:string, method="POST", payload?:Row) {

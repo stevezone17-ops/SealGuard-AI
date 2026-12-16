@@ -17,7 +17,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     }).catch(()=>null);
     if (response?.status===401) redirect("/account/login");
     const user = response?.ok ? await response.json() : null;
-    return <><Navigation/><main id="main-content" className="shell dashboard-main">
+    return <><Navigation/><main id="main-content" tabIndex={-1} className="shell dashboard-main">
       <ApplicationToolbar mode="database"/>
       {user ? <WorkspaceConsole email={user.email}/> : <p>Application backend unavailable.</p>}
     </main></>;
@@ -27,7 +27,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <Navigation />
       <div className="shell dashboard-layout">
         <aside><DashboardNav /></aside>
-        <main id="main-content" className="dashboard-main"><ApplicationToolbar mode="research"/>{children}</main>
+        <main id="main-content" tabIndex={-1} className="dashboard-main"><ApplicationToolbar mode="research"/>{children}</main>
       </div>
     </>
   );

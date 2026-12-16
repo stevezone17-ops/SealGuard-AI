@@ -9,7 +9,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ kin
     const base = process.env.SEALGUARD_API_URL ?? "http://127.0.0.1:8000";
     const response = await fetch(new URL("/api/v1/predictions/" + kind, base), {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body, cache: "no-store", signal: AbortSignal.timeout(15000), redirect: "error",
+      body, cache: "no-store", signal: AbortSignal.timeout(60000), redirect: "error",
     });
     return Response.json(await response.json(), { status: response.status });
   } catch {

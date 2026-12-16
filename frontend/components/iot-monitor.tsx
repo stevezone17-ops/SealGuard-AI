@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {SensorChart} from "./sensor-chart";
 import {HydraulicSchematic} from "./hydraulic-schematic";
 
@@ -44,6 +44,8 @@ export function IotMonitor() {
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(0);
   const [timeline,setTimeline] = useState<{time:string;text:string}[]>([]);
+  const [throughput,setThroughput] = useState<number|null>(null);
+  const previousCount=useRef<{time:number;count:number}|null>(null);
 
   useEffect(() => {
     const stream = new EventSource("/api/iot/stream");
@@ -64,6 +66,12 @@ export function IotMonitor() {
           read<{state:string}>("simulation",controller.signal),
           read<{alerts:Alert[]}>("alerts",controller.signal),
         ]);
+        const observedAt=Date.now();
+        const previous=previousCount.current;
+        const count=health.counters.accepted;
+        setThroughput(previous&&count>=previous.count&&observedAt>previous.time?
+          (count-previous.count)*1000/(observedAt-previous.time):null);
+        previousCount.current={time:observedAt,count};
         setStatus(health); setState(simulation.state); setAlerts(events.alerts);
         const snapshot = await read<{twin:{state:string;health_index:number|null}}>(
           "assets/" + asset, controller.signal).catch(() => undefined);
@@ -130,6 +138,7 @@ export function IotMonitor() {
       <dl><dt>Live stream</dt><dd>{connected ? "Connected" : "Connecting or reconnecting"}</dd>
         <dt>Transport</dt><dd>{status ? `${status.transport} · ${status.connected ? "connected" : "offline"}` : "Unavailable"}</dd>
         <dt>Accepted samples</dt><dd>{status?.counters.accepted ?? 0}</dd>
+        <dt>Observed ingestion rate</dt><dd>{throughput===null?"Unavailable":throughput.toFixed(1)+" samples/s"}</dd>
         <dt>Mean ingestion latency</dt><dd>{status?.mean_ingestion_ms?.toFixed(1) ?? "—"} ms</dd>
         <dt>Research state</dt><dd>{twin?.state ?? "Insufficient data"}</dd>
         <dt>Health index</dt><dd>{twin?.health_index?.toFixed(2) ?? "Unavailable"}</dd></dl>
@@ -160,13 +169,13 @@ export function IotMonitor() {
       <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Resume chart" : "Pause chart"}</button>
       <p>{newest?.value ?? "Missing measurement"} {newest?.unit} {stale ? "· STALE DATA" : ""}</p>
       <p>{series.length - values.length} missing samples</p>
-      <SensorChart key={asset+sensor} label={`${sensor} history`} unit={newest?.unit??series.at(-1)?.event.unit??""}
+      <SensorChart key={asset+sensor} maxGapMs={5000} label={`${sensor} history`} unit={newest?.unit??series.at(-1)?.event.unit??""}
         events={alerts.filter(alert=>alert.asset_id===asset).map(alert=>({time:alert.event_time,label:alert.explanation}))}
         points={series.map(item=>({time:item.event.event_time,value:item.event.value}))}/>
       <label>Compare sensor<select value={comparison} onChange={e=>setComparison(e.target.value)}>
         <option value="">None</option>{sensors.filter(name=>name!==sensor).map(name=><option key={name}>{name}</option>)}
       </select></label>
-      {comparison&&<SensorChart key={asset+comparison} label={`${comparison} comparison`}
+      {comparison&&<SensorChart key={asset+comparison} maxGapMs={5000} label={`${comparison} comparison`}
         unit={selected.find(item=>item.event.sensor_id===comparison)?.event.unit??comparisonHistory.at(-1)?.event.unit??""}
         points={comparisonHistory.filter(item=>item.event.asset_id===asset&&item.event.sensor_id===comparison)
           .map(item=>({time:item.event.event_time,value:item.event.value}))}/>}

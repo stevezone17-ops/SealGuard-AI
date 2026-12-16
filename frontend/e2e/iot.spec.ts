@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import {writeFile} from "node:fs/promises";
 
 test("runs a simulated asset and navigates its sensors", async ({page, request},info) => {
   await page.goto("/dashboard/digital-twin");
@@ -17,6 +18,15 @@ test("runs a simulated asset and navigates its sensors", async ({page, request},
     await page.getByLabel("Visible samples").selectOption("25");
     await page.getByRole("combobox",{name:"Compare sensor",exact:true}).selectOption("pressure");
     await expect(page.getByRole("img",{name:/pressure comparison/})).toBeVisible();
+    const updates=[];
+    for(const size of [50,100,200,25,50]){
+      const start=performance.now();
+      await page.getByLabel("Visible samples").first().selectOption(String(size));
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      updates.push(performance.now()-start);
+    }
+    await writeFile(info.outputPath("chart-performance.json"),JSON.stringify({action_to_two_frames_ms:updates,
+      conditions:"Five native sample-window selections; automation and frame scheduling included; bounded local simulator history, not a maximum-throughput benchmark."},null,2));
     await page.screenshot({path:info.outputPath("sensor-explorer.png"),fullPage:true});
     expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
   } finally {

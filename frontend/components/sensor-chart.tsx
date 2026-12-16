@@ -5,7 +5,7 @@ import {ChartFrame,EmptyState} from "./industrial-ui";
 
 export type Point={time:string;value:number|null};
 
-export function SensorChart({points,unit,label,threshold,events=[]}:{points:Point[];unit:string;label:string;threshold?:number;events?:{time:string;label:string}[]}) {
+export function SensorChart({points,unit,label,threshold,events=[],maxGapMs}:{points:Point[];unit:string;label:string;threshold?:number;events?:{time:string;label:string}[];maxGapMs?:number}) {
   const [windowSize,setWindowSize] = useState(100);
   const [offset,setOffset] = useState(0);
   const [hover,setHover] = useState<number|null>(null);
@@ -23,6 +23,9 @@ export function SensorChart({points,unit,label,threshold,events=[]}:{points:Poin
   const segments:string[]=[];
   let segment="";
   shown.forEach((point,index)=>{
+    if(index>0&&maxGapMs!==undefined&&Date.parse(point.time)-Date.parse(shown[index-1].time)>maxGapMs){
+      if(segment)segments.push(segment);segment="";
+    }
     if(point.value===null){if(segment)segments.push(segment);segment="";}
     else segment+=(segment?" ":"")+x(index)+","+y(point.value);
   });
@@ -30,7 +33,7 @@ export function SensorChart({points,unit,label,threshold,events=[]}:{points:Poin
   const average=values.reduce((sum,value)=>sum+value,0)/values.length;
   const rolling=shown.map((point,index)=>{
     const window=shown.slice(Math.max(0,index-4),index+1);
-    return point.value===null||window.some(item=>item.value===null)?null:
+    return point.value===null||window.some((item,i)=>item.value===null||(i>0&&maxGapMs!==undefined&&Date.parse(item.time)-Date.parse(window[i-1].time)>maxGapMs))?null:
       window.reduce((sum,item)=>sum+item.value!,0)/window.length;
   });
   return <ChartFrame title={label} summary={`${values.length} observations · ${shown.length-values.length} missing · min ${Math.min(...values).toFixed(2)} · max ${Math.max(...values).toFixed(2)} ${unit}`}>
@@ -43,7 +46,8 @@ export function SensorChart({points,unit,label,threshold,events=[]}:{points:Poin
     </div>
     <svg viewBox="0 0 600 185" role="img" aria-label={`${label} in ${unit}`}
       onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();
-        setHover(Math.min(shown.length-1,Math.max(0,Math.round(((e.clientX-r.left)/r.width*600-45)/530*(shown.length-1)))));}}
+        const position=(e.clientX-r.left)/r.width*600;
+        setHover(shown.reduce((nearest,_,index)=>Math.abs(x(index)-position)<Math.abs(x(nearest)-position)?index:nearest,0));}}
       onPointerLeave={()=>setHover(null)}>
       <line x1="45" y1="140" x2="575" y2="140" stroke="var(--line)"/>
       {segments.map((path,index)=><polyline key={index} points={path} fill="none" stroke="var(--chart-1)" strokeWidth="2"/>)}
@@ -61,7 +65,7 @@ export function SensorChart({points,unit,label,threshold,events=[]}:{points:Poin
       {hover!==null&&shown[hover]?.value!==null&&<circle cx={x(hover)} cy={y(shown[hover].value!)} r="4" fill="var(--chart-2)"/>}
     </svg>
     <p aria-live="polite">{hover!==null ? `${shown[hover]?.time} · ${shown[hover]?.value??"Missing"} ${unit}`:
-      `Window mean ${average.toFixed(2)} ${unit}. Dashed blue: window mean. Solid blue: five-sample rolling mean. Amber vertical: recorded alert. Missing values break both traces.`}</p>
+      `Window mean ${average.toFixed(2)} ${unit}. Dashed blue: window mean. Solid blue: five-sample rolling mean. Amber vertical: recorded alert. Missing values break both traces.${maxGapMs?` Gaps above ${maxGapMs/1000}s also break traces.`:""}`}</p>
     <details><summary>Observed values</summary><div className="ui-table-scroll"><table>
       <thead><tr><th scope="col">UTC time</th><th scope="col">{unit}</th></tr></thead>
       <tbody>{shown.map((point,index)=><tr key={index}><td>{point.time}</td><td>{point.value??"Missing"}</td></tr>)}</tbody>
