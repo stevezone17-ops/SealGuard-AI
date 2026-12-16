@@ -79,6 +79,7 @@ def inspect_tabular(
         else ("ai4i" if kind == "ai4i" else "ai4i-anomaly")
     )
     result = predict(request, identifier, payload)
+    result["input_values"] = payload.model_dump()
     digest = registry(request).get(identifier, {}).get("artifact_sha256")
     if not digest:
         raise HTTPException(503)

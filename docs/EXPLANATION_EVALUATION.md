@@ -1,0 +1,3 @@
+# Measured explanation evaluation
+
+Frozen AI4I; first 64 verified validation rows; no held-out access or retraining. On the current Windows local CPU, ten one-row repetitions after a 64-row warmup measured median 9.5033ms and p95 10.0550ms including preprocessing and explanation packaging, excluding DB/network. Maximum additivity error 0.00000238419 raw-margin units; fixed-input repeatability maximum difference 0.0. Increasing torque by 0.01Nm for one development row changed maximum attribution by 0.0; this small bounded probe does not establish general robustness. Raw JSON remains ignored at data/reports/phase8-global-shap.json. No p99 is inferred from ten samples.
