@@ -7,7 +7,7 @@ test("navigates from landing through the live dashboard to every planned module"
   const noHorizontalOverflow = () =>
     page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(await noHorizontalOverflow()).toBe(true);
-  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("phase1-landing.png"), fullPage: true });
 
   await page.getByRole("link", { name: "Open dashboard" }).click();
@@ -17,7 +17,7 @@ test("navigates from landing through the live dashboard to every planned module"
   const readiness = page.getByRole("table", { name: "Research readiness by dataset" });
   await expect(readiness.getByRole("row", { name: /Original O-ring images/ })).toContainText("Unavailable");
   expect(await noHorizontalOverflow()).toBe(true);
-  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("phase1-dashboard.png"), fullPage: true });
 
   const navigation = page.getByRole("navigation", { name: "Dashboard modules" });

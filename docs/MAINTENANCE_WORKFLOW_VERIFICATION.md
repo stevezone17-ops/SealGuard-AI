@@ -1,0 +1,9 @@
+# Maintenance workflow and migration verification
+
+Work orders now persist assignee, priority, timezone-aware schedule/due dates, notes, completion information, completing actor/time and append-only activity. Creation and configuration require owner/admin/engineer permissions. Active workspace owners/admins/engineers/operators are eligible assignees; viewers and outsiders are rejected. An assigned operator can change status, notes and completion information, but cannot assign, reprioritize or schedule. Terminal records cannot reopen; authorized note updates remain possible.
+
+Assignment is validated against current workspace membership and active account status at mutation time. Historical user references remain valid if a member later leaves. Activity records contain the actual actor and submitted changes in the same transaction as the update. Legacy records retain their identities, titles, status and creation times, with normal priority and empty new optional fields. No historical activity or completion information is invented.
+
+The additive Alembic upgrade passed an isolated database rehearsal starting at the fleet migration, inserting a legacy in-progress record, upgrading and checking schema drift. Only the test-created rehearsal database is removed. Existing PostgreSQL and SQLite databases remain intact. During development, four foreign-key declarations were reconciled transactionally with the metadata’s explicit RESTRICT semantics; final migrations and metadata agree.
+
+API tests cover creation, assignment, priority updates, date order/timezones, assigned operator completion, cancellation, activity attribution, viewer/outsider rejection and legacy behavior. Browser workflows exercise assignment, scheduling, priority changes and completion. Stored operational records do not constitute physical maintenance instructions or validation of synthetic research alerts.

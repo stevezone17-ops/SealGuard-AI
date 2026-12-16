@@ -63,6 +63,11 @@ async def test_inference_with_local_synthetic_checkpoint(tmp_path, monkeypatch):
         assert result["dimensions"] == [12, 16]
         assert result["heatmap"].startswith("data:image/png;base64,")
         assert result["mask"].startswith("data:image/png;base64,")
+        assert result["heatmap_scale"]["colormap"] == "inferno"
+        assert result["heatmap_scale"]["maximum"] > 0
+        assert result["heatmap_scale"]["calibrated_probability"] is False
+        assert len(result["heatmap_scale"]["colors"]) == 5
+        assert result["heatmap_scale"]["legend_png"].startswith("data:image/png;base64,")
         (tmp_path / "models/vision" / identifier / "model.pt").write_bytes(b"modified")
         response = await client.post("inspect", params={"model": identifier}, content=payload)
         assert response.status_code == 503

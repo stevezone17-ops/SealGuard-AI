@@ -133,6 +133,30 @@ runs = owned(
     label("provenance", 40),
     sa.UniqueConstraint("workspace_id", "external_id", name="uq_run_workspace_code"),
 )
+sensor_thresholds = owned(
+    "sensor_thresholds",
+    column("asset_id", sa.Uuid),
+    column("sensor_id", sa.Uuid),
+    reference("actor_id", "users"),
+    column("lower_bound", sa.Double, nullable=True),
+    column("upper_bound", sa.Double, nullable=True),
+    label("unit", 24),
+    label("source_note", 240),
+    sa.ForeignKeyConstraint(
+        ["workspace_id", "asset_id", "sensor_id"],
+        ["sensors.workspace_id", "sensors.asset_id", "sensors.id"],
+        name="fk_threshold_sensor_scope",
+    ),
+    sa.CheckConstraint(
+        "lower_bound IS NULL OR upper_bound IS NULL OR lower_bound < upper_bound", name="bounds"
+    ),
+)
+sa.Index(
+    "ix_threshold_sensor_time",
+    sensor_thresholds.c.workspace_id,
+    sensor_thresholds.c.sensor_id,
+    sensor_thresholds.c.created_at,
+)
 telemetry = owned(
     "telemetry",
     column("asset_id", sa.Uuid),
@@ -190,7 +214,38 @@ work_orders = owned(
     column("asset_id", sa.Uuid),
     label("title", 240),
     label("status", 24),
+    reference("assignee_id", "users", nullable=True),
+    column("priority", sa.String(16), server_default="normal"),
+    column("scheduled_at", sa.DateTime(timezone=True), nullable=True),
+    column("due_at", sa.DateTime(timezone=True), nullable=True),
+    column("notes", sa.Text, server_default=""),
+    column("completion_information", sa.Text, server_default=""),
+    column("completed_at", sa.DateTime(timezone=True), nullable=True),
+    reference("completed_by", "users", nullable=True),
+    sa.CheckConstraint(
+        "scheduled_at IS NULL OR due_at IS NULL OR scheduled_at <= due_at", name="schedule"
+    ),
     scoped("asset_id", "assets"),
+)
+work_order_activity = owned(
+    "work_order_activity",
+    column("order_id", sa.Uuid),
+    reference("actor_id", "users"),
+    label("action", 32),
+    column("details", JSONB),
+    scoped("order_id", "work_orders"),
+)
+sa.Index(
+    "ix_work_order_activity_order",
+    work_order_activity.c.workspace_id,
+    work_order_activity.c.order_id,
+    work_order_activity.c.created_at,
+)
+sa.Index(
+    "ix_work_orders_assignee_due",
+    work_orders.c.workspace_id,
+    work_orders.c.assignee_id,
+    work_orders.c.due_at,
 )
 inspections = owned(
     "inspections",
@@ -240,4 +295,28 @@ audit = owned(
     reference("actor_id", "users", nullable=True),
     label("action", 80),
     column("details", JSONB),
+)
+
+sa.Index("ix_assets_workspace_name_id", assets.c.workspace_id, assets.c.name, assets.c.id)
+sa.Index("ix_assets_workspace_created_id", assets.c.workspace_id, assets.c.created_at, assets.c.id)
+sa.Index(
+    "ix_snapshots_workspace_asset_created",
+    snapshots.c.workspace_id,
+    snapshots.c.asset_id,
+    snapshots.c.created_at,
+)
+sa.Index(
+    "ix_alerts_workspace_state_asset", alerts.c.workspace_id, alerts.c.state, alerts.c.asset_id
+)
+sa.Index(
+    "ix_orders_workspace_status_asset",
+    work_orders.c.workspace_id,
+    work_orders.c.status,
+    work_orders.c.asset_id,
+)
+sa.Index(
+    "ix_telemetry_workspace_sensor_time",
+    telemetry.c.workspace_id,
+    telemetry.c.sensor_id,
+    telemetry.c.event_time,
 )

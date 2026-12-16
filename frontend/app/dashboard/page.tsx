@@ -17,6 +17,7 @@ const readinessLabels = {
 };
 
 export default async function Dashboard() {
+  if(process.env.SEALGUARD_APPLICATION_MODE==="postgresql")return null;
   const [status, datasets] = await Promise.all([getSystemStatus(), getDatasetStatus()]);
   return (
     <>
@@ -36,16 +37,18 @@ export default async function Dashboard() {
             <div><dt>Application</dt><dd>SealGuard AI</dd></div>
           </dl>
         </Panel>
-        <Panel title="Development milestones">
+        <Panel title="Research context">
           <ul className="space-y-2 text-sm">
-            <li>Industrial research and dataset assessment documented</li>
-            <li>System architecture and service contracts defined</li>
-            <li>Landing page and dashboard foundation implemented</li>
+            <li>Research models retain their frozen benchmark evaluation protocols.</li>
+            <li>Live hydraulic telemetry is simulated or explicitly labeled benchmark replay.</li>
+            <li>Authenticated workspaces provide persisted operational records.</li>
+            <li>Rubber seal defect detection and physical industrial deployment remain unvalidated.</li>
           </ul>
         </Panel>
       </div>
       <div className="dashboard-panels dashboard-tables">
-        <Panel title="Module status">
+        <Panel title="API module declarations">
+          <p className="ui-muted">Legacy service declarations. Evaluated model availability is shown inside each research workspace.</p>
           {status ? (
             <table>
               <caption className="sr-only">Backend module readiness</caption>

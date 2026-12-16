@@ -1,8 +1,12 @@
 "use client";
+import {workspaceError} from "../lib/workspace-error";
 
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {WorkspaceRecords,type Row} from "./workspace-records";
+import {WorkspaceOverview} from "./workspace-overview";
+import Link from "next/link";
+import {workspaceModules} from "../lib/workspace-routes";
 
 type Workspace = {id:string;name:string;role:string};
 
@@ -12,7 +16,7 @@ async function request(path:string, method="GET", body?:Row):Promise<Row> {
     body:body?JSON.stringify(body):undefined,cache:"no-store",
   });
   if (response.status===401) throw Error("Session ended", {cause:401});
-  if (!response.ok) throw Error("Workspace request failed");
+  if (!response.ok) throw Error(workspaceError(response.status));
   return response.json();
 }
 
@@ -21,6 +25,7 @@ export function WorkspaceConsole({email}: {email:string}) {
   const [workspaces,setWorkspaces] = useState<Workspace[]>([]);
   const [id,setId] = useState("");
   const [message,setMessage] = useState("");
+  const [revision,setRevision] = useState(0);
   const workspace = workspaces.find(row=>row.id===id);
 
   const api = useCallback(async (path:string, method="GET", body?:Row) => {
@@ -75,7 +80,8 @@ export function WorkspaceConsole({email}: {email:string}) {
         {workspaces.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}
       </select></label>
       <form className="account-fields" onSubmit={e=>void submit(e,"workspaces","POST")}>
-        <label>New workspace name<input name="name" maxLength={128} required/></label>
+        {workspaces.length===0&&<div><h2>Set up your first workspace</h2><p>Create a workspace to organize your assets, maintenance records and engineering history. You can add assets after creating it.</p></div>}
+      <label>New workspace name<input name="name" maxLength={128} required/></label>
         <button>Create workspace</button>
       </form>
       {workspace?.role==="owner" && <form className="account-fields"
@@ -95,6 +101,10 @@ export function WorkspaceConsole({email}: {email:string}) {
       </details>
       <p role="status">{message}</p>
     </section>
-    {workspace && <WorkspaceRecords key={id} path={"workspaces/"+id} role={workspace.role} api={api}/>}
+    {workspace && <div key={id}><nav aria-label="Selected workspace modules" className="iot-actions">
+      {Object.entries(workspaceModules).map(([key,label])=><Link key={key} href={`/dashboard/workspaces/${id}/${key}`}>{label}</Link>)}
+      </nav><WorkspaceOverview path={"workspaces/"+id} api={api} revision={revision}/>
+      <WorkspaceRecords path={"workspaces/"+id} role={workspace.role} api={api}
+        onChanged={()=>setRevision(value=>value+1)}/></div>}
   </>;
 }

@@ -1,5 +1,6 @@
 import { Panel } from "./dashboard-panel";
 import { BenchmarkPrediction } from "./benchmark-prediction";
+import {FeatureImportance,ModelScores} from "./model-visualization";
 
 type Model = {
   id: string; status: string; classes: number[]; limitation?: string;
@@ -25,11 +26,8 @@ export async function BenchmarkModule({ module }: { module: string }) {
       "/explanations", {},
     );
     return <Panel title="AI4I feature importance">{report.global ? <>
-      <p>Validation permutation importance measures average precision decrease.</p>
-      <ul className="mt-2 space-y-1">
-        {Object.entries(report.global).sort((a, b) => b[1] - a[1]).map(([key, value]) =>
-          <li key={key}>{key} {value.toFixed(3)}</li>)}
-      </ul>
+      <FeatureImportance values={report.global}/>
+      <p>Method: {report.method??"Permutation importance"}. Local SHAP explanations are unavailable.</p>
     </> : <p>Explanation report unavailable.</p>}</Panel>;
   }
   const hydraulic = module === "condition-monitoring";
@@ -44,8 +42,7 @@ export async function BenchmarkModule({ module }: { module: string }) {
         className="mt-4 border-t pt-4">
         <h2>{model.id}</h2>
         <p>{model.dataset} · {model.family} · {model.version} · {model.status}</p>
-        <p>Macro F1 {model.macro_f1?.toFixed(3)} · Balanced accuracy {
-          model.balanced_accuracy?.toFixed(3)}</p>
+        <ModelScores f1={model.macro_f1} balanced={model.balanced_accuracy}/>
         <p>{model.limitation}</p>
         {model.confusion_matrix && model.evaluation_classes ? <details>
           <summary>Confusion matrix</summary>
@@ -65,6 +62,12 @@ export async function BenchmarkModule({ module }: { module: string }) {
   const available = models.filter(model => hydraulic ?
     model.id.startsWith("hydraulic-") && model.id !== "hydraulic-anomaly" : model.id === "ai4i");
   return <Panel title={hydraulic ? "Hydraulic benchmark" : "AI4I prediction"}>
+    <h2>Available benchmark models</h2>
+    {available.map(model=><details key={model.id}><summary>{model.id} · {model.status}</summary>
+      <dl><dt>Dataset</dt><dd>{model.dataset??"See benchmark provenance"}</dd>
+        <dt>Family</dt><dd>{model.family??"Unavailable"}</dd><dt>Version</dt><dd>{model.version??"Unavailable"}</dd></dl>
+      <p>{model.limitation??"Benchmark inference does not establish industrial deployment validity."}</p></details>)}
+    {!available.length&&<p>No compatible evaluated model is currently registered.</p>}
     <BenchmarkPrediction hydraulic={hydraulic} models={available} cycles={cycles} />
   </Panel>;
 }

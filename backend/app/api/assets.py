@@ -9,7 +9,18 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.api.auth import CurrentUser, database, mutation
 from app.api.workspaces import grant
-from app.core.schema import assets, sensors, telemetry
+from app.core.schema import (
+    alerts,
+    assets,
+    components,
+    inspections,
+    predictions,
+    sensors,
+    snapshots,
+    telemetry,
+    visual,
+    work_orders,
+)
 from app.schemas.telemetry import SENSORS
 
 router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}/assets", tags=["assets"])
@@ -86,6 +97,50 @@ def detail(workspace_id: UUID, asset_id: UUID, request: Request, user: CurrentUs
         return get_asset(conn, workspace_id, asset_id)
 
 
+@router.get("/{asset_id}/overview")
+def asset_overview(workspace_id: UUID, asset_id: UUID, request: Request, user: CurrentUser):
+    with database(request).engine.connect() as conn:
+        grant(conn, workspace_id, user["id"], "read")
+        result = {"asset": get_asset(conn, workspace_id, asset_id)}
+        for key, table in (
+            ("components", components),
+            ("sensors", sensors),
+            ("snapshots", snapshots),
+            ("alerts", alerts),
+            ("orders", work_orders),
+        ):
+            rows = conn.execute(
+                select(table)
+                .where(table.c.workspace_id == workspace_id, table.c.asset_id == asset_id)
+                .order_by(table.c.created_at.desc(), table.c.id)
+                .limit(50)
+            ).mappings()
+            result[key] = [dict(row) for row in rows]
+        latest = (
+            select(telemetry)
+            .where(telemetry.c.workspace_id == workspace_id, telemetry.c.asset_id == asset_id)
+            .distinct(telemetry.c.sensor_id)
+            .order_by(telemetry.c.sensor_id, telemetry.c.event_time.desc(), telemetry.c.id.desc())
+        )
+        result["readings"] = [dict(row) for row in conn.execute(latest).mappings()]
+        for key, table in (("predictions", predictions), ("inspections", visual)):
+            query = (
+                select(table)
+                .join(
+                    inspections,
+                    (
+                        (table.c.workspace_id == inspections.c.workspace_id)
+                        & (table.c.inspection_id == inspections.c.id)
+                    ),
+                )
+                .where(table.c.workspace_id == workspace_id, inspections.c.asset_id == asset_id)
+                .order_by(table.c.created_at.desc())
+                .limit(50)
+            )
+            result[key] = [dict(row) for row in conn.execute(query).mappings()]
+        return {**result, "history_limit": 50}
+
+
 @router.patch("/{asset_id}", dependencies=[Depends(mutation)])
 def patch_asset(
     workspace_id: UUID, asset_id: UUID, request: Request, user: CurrentUser, payload: AssetName
@@ -149,8 +204,11 @@ def samples(
     sensor_id: UUID,
     limit: PageSize = 100,
     before: datetime | None = None,
+    after: datetime | None = None,
 ):
-    if before is not None and before.tzinfo is None:
+    if any(value is not None and value.tzinfo is None for value in (before, after)):
+        raise HTTPException(422)
+    if after is not None and after >= (before or datetime.now(UTC)):
         raise HTTPException(422)
     with database(request).engine.connect() as conn:
         grant(conn, workspace_id, user["id"], "read")
@@ -163,6 +221,7 @@ def samples(
                     telemetry.c.asset_id == asset_id,
                     telemetry.c.sensor_id == sensor_id,
                     telemetry.c.event_time < (before or datetime.now(UTC)),
+                    *([telemetry.c.event_time >= after] if after is not None else []),
                 )
                 .order_by(telemetry.c.event_time.desc(), telemetry.c.id.desc())
                 .limit(limit)

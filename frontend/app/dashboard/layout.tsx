@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { Navigation } from "../../components/navigation";
 import { DashboardNav } from "../../components/dashboard-nav";
-import { WorkspaceConsole } from "../../components/workspace-console";
+import { DatabaseShell } from "../../components/database-shell";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ApplicationToolbar } from "../../components/application-toolbar";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   if (process.env.SEALGUARD_APPLICATION_MODE === "postgresql") {
@@ -16,8 +17,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     }).catch(()=>null);
     if (response?.status===401) redirect("/account/login");
     const user = response?.ok ? await response.json() : null;
-    return <><Navigation/><main id="main-content" className="shell dashboard-main">
-      {user ? <WorkspaceConsole email={user.email}/> : <p>Application backend unavailable.</p>}
+    return <><Navigation/><main id="main-content" tabIndex={-1} className="shell dashboard-main">
+      <ApplicationToolbar mode="database"/>
+      {user ? <DatabaseShell email={user.email}>{children}</DatabaseShell> : <p>Application backend unavailable.</p>}
     </main></>;
   }
   return (
@@ -25,7 +27,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <Navigation />
       <div className="shell dashboard-layout">
         <aside><DashboardNav /></aside>
-        <main id="main-content" className="dashboard-main">{children}</main>
+        <main id="main-content" tabIndex={-1} className="dashboard-main"><ApplicationToolbar mode="research"/>{children}</main>
       </div>
     </>
   );

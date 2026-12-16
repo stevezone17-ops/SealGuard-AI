@@ -82,3 +82,11 @@ and telemetry records, inspection history, maintenance and background jobs.
 Configure the local database and opt into the authenticated frontend using
 the [backend development guide](docs/BACKEND_DEVELOPMENT_GUIDE.md).
 The earlier research dashboard remains available in SQLite mode.
+
+## Phase 7 industrial dashboard
+
+Phase 7 adds a shared dark design system, explicit application modes, database-wide workspace summaries, server-paginated fleet search, timestamped telemetry charts, conceptual hydraulic component inspection, frozen model comparisons, visual inspection controls, operational maintenance workflows and authorized history exports.
+
+See the [dashboard guide](docs/DASHBOARD_USER_GUIDE.md), [design system](docs/DESIGN_SYSTEM.md), [performance benchmark](docs/FRONTEND_PERFORMANCE_BENCHMARK.md) and [engineering report](docs/PHASE_7_COMPLETION.md). The report identifies incomplete acceptance criteria and scientific limits. The evaluated visual domain remains MVTec AD metal_nut; rubber seal detection is unvalidated.
+
+Phase 7 final acceptance adds dedicated authenticated module/asset pages, server-side fleet pagination and aggregates, maintenance assignment/scheduling/activity, versioned sensor chart references, area/comparison controls and exact model heatmap-scale metadata. The reproduced Phase 6 comparison includes browser working-set and JS heap snapshots; measured regressions and sample limitations are documented. Human accessibility review remains pending (user response: not performed yet), so PR #8 stays draft. See the [final completion report](docs/PHASE_7_COMPLETION.md) and [human checklist](docs/PHASE_7_HUMAN_ACCESSIBILITY_CHECKLIST.md).

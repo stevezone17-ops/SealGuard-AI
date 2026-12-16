@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from starlette.concurrency import run_in_threadpool
 
+from app.api.assets import get_asset
 from app.api.auth import CurrentUser, database, mutation
 from app.api.predictions import Cycle, Measurements, predict, registry
 from app.api.vision import inspect
@@ -16,11 +17,13 @@ router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}", tags=["inference 
 HISTORY = {"predictions": predictions, "inspections": visual, "models": models}
 
 
-def record(workspace_id, request, user, table, result, digest):
+def record(workspace_id, request, user, table, result, digest, asset_id=None):
     identifier = result["model_id"]
     kind = "visual" if table is visual else "prediction"
     with database(request).engine.begin() as conn:
         grant(conn, workspace_id, user["id"], "inspect")
+        if asset_id is not None:
+            get_asset(conn, workspace_id, asset_id)
         model_id = conn.scalar(
             insert(models)
             .values(
@@ -42,7 +45,7 @@ def record(workspace_id, request, user, table, result, digest):
             )
         inspection_id = conn.scalar(
             inspections.insert()
-            .values(workspace_id=workspace_id, kind=kind)
+            .values(workspace_id=workspace_id, kind=kind, asset_id=asset_id)
             .returning(inspections.c.id)
         )
         compact = {key: value for key, value in result.items() if key not in {"heatmap", "mask"}}
@@ -65,6 +68,7 @@ def inspect_tabular(
     request: Request,
     user: CurrentUser,
     payload: Measurements | Cycle,
+    asset_id: UUID | None = None,
 ):
     require(workspace_id, request, user, "inspect")
     if isinstance(payload, Cycle) != (kind == "hydraulic"):
@@ -78,16 +82,22 @@ def inspect_tabular(
     digest = registry(request).get(identifier, {}).get("artifact_sha256")
     if not digest:
         raise HTTPException(503)
-    entry = record(workspace_id, request, user, predictions, result, digest)
+    entry = record(workspace_id, request, user, predictions, result, digest, asset_id)
     return {**result, "history_id": entry}
 
 
 @router.post("/visual-inspect", dependencies=[Depends(mutation)])
-async def inspect_visual(workspace_id: UUID, request: Request, user: CurrentUser, model: str = ""):
+async def inspect_visual(
+    workspace_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    model: str = "",
+    asset_id: UUID | None = None,
+):
     await run_in_threadpool(require, workspace_id, request, user, "inspect")
     result = await inspect(request, model)
     entry = await run_in_threadpool(
-        record, workspace_id, request, user, visual, result, result["version"]
+        record, workspace_id, request, user, visual, result, result["version"], asset_id
     )
     return {**result, "history_id": entry}
 
@@ -102,7 +112,16 @@ def list_history(
     after: UUID | None = None,
 ):
     table = HISTORY[kind]
-    stmt = select(table).where(table.c.workspace_id == workspace_id)
+    stmt = select(table)
+    if table in (predictions, visual):
+        stmt = select(table, inspections.c.asset_id).join(
+            inspections,
+            (
+                (table.c.workspace_id == inspections.c.workspace_id)
+                & (table.c.inspection_id == inspections.c.id)
+            ),
+        )
+    stmt = stmt.where(table.c.workspace_id == workspace_id)
     if after:
         stmt = stmt.where(table.c.id > after)
     with database(request).engine.connect() as conn:
