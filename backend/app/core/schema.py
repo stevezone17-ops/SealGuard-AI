@@ -332,3 +332,16 @@ explanations = owned(
     ),
 )
 sa.Index("ix_explanations_workspace_time", explanations.c.workspace_id, explanations.c.created_at)
+
+diagnostics = owned(
+    "diagnostics",
+    column("asset_id", sa.Uuid),
+    column("result", JSONB),
+    scoped("asset_id", "assets"),
+)
+sa.Index(
+    "ix_diagnostics_asset_time",
+    diagnostics.c.workspace_id,
+    diagnostics.c.asset_id,
+    diagnostics.c.created_at,
+)
