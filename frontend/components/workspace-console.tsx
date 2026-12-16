@@ -80,7 +80,8 @@ export function WorkspaceConsole({email}: {email:string}) {
         {workspaces.map(row=><option value={row.id} key={row.id}>{row.name}</option>)}
       </select></label>
       <form className="account-fields" onSubmit={e=>void submit(e,"workspaces","POST")}>
-        <label>New workspace name<input name="name" maxLength={128} required/></label>
+        {workspaces.length===0&&<div><h2>Set up your first workspace</h2><p>Create a workspace to organize your assets, maintenance records and engineering history. You can add assets after creating it.</p></div>}
+      <label>New workspace name<input name="name" maxLength={128} required/></label>
         <button>Create workspace</button>
       </form>
       {workspace?.role==="owner" && <form className="account-fields"
