@@ -40,5 +40,5 @@ test("reviews a local image while benchmark evaluation is pending", async ({page
   await page.getByRole("button",{name:"Reset image view"}).click();
   await expect(page.getByLabel("Image zoom")).toHaveValue("1");
   await page.screenshot({path:info.outputPath("inspection-fixture.png"),fullPage:true});
-  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
 });

@@ -30,7 +30,7 @@ test("runs a simulated asset and navigates its sensors", async ({page, request},
     await writeFile(info.outputPath("chart-performance.json"),JSON.stringify({action_to_two_frames_ms:updates,
       conditions:"Five native sample-window selections; automation and frame scheduling included; bounded local simulator history, not a maximum-throughput benchmark."},null,2));
     await page.screenshot({path:info.outputPath("sensor-explorer.png"),fullPage:true});
-    expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
+    expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   } finally {
     await request.post("/api/iot/simulation", {data:{action:"reset"}});
   }

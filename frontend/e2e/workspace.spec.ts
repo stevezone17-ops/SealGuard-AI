@@ -10,6 +10,7 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await expect(page.getByRole("heading",{name:"Sign in"})).toBeVisible();
   await page.getByRole("link",{name:"Create an account"}).click();
   await expect(page.getByRole("heading",{name:"Create account"})).toBeVisible();
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   const email = randomUUID()+"@example.test";
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password",{exact:true}).fill("A test-only long passphrase");
@@ -64,7 +65,7 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
     await moduleNav.getByRole("link",{name,exact:true}).click();
     await expect(page.getByRole("heading",{level:1,name,exact:true})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
+    expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   }
   await moduleNav.getByRole("link",{name:"Maintenance work orders",exact:true}).click();
   await page.getByRole("combobox",{name:"Maintenance asset",exact:true}).selectOption({index:1});
@@ -87,7 +88,7 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await page.getByLabel("Completion information",{exact:true}).fill("Research administration test completed");
   await page.getByRole("button",{name:"Save work order",exact:true}).click();
   await expect(page.getByRole("row").filter({hasText:"Scheduled research review"})).toContainText("closed");
-  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   await page.screenshot({path:info.outputPath("operational-maintenance.png"),fullPage:true});
   await moduleNav.getByRole("link",{name:"Workspaces and account",exact:true}).click();
   await expect(page.getByRole("button",{name:"Explore Bench pump"})).toBeVisible();
@@ -109,6 +110,7 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   });
   await createButton.click();
   await expect(page.getByRole("status").filter({hasText:"Check the selected asset and required fields"})).toBeVisible();
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   await page.unroute("**/api/application/workspaces/*/work-orders");
   const creation=page.waitForResponse(response=>response.url().endsWith("/work-orders")&&response.request().method()==="POST");
   await createButton.click();
@@ -144,7 +146,7 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await page.getByRole("button",{name:"Export visible CSV"}).click();
   expect((await exported).suggestedFilename()).toContain("bounded-page.csv");
   await page.screenshot({path:info.outputPath("reports-workspace.png"),fullPage:true});
-  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   await page.getByRole("button",{name:"Sign out"}).click();
   await expect(page.getByRole("heading",{name:"Sign in"})).toBeVisible();
 });

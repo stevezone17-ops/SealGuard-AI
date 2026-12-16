@@ -20,6 +20,6 @@ test("checks keyboard focus, navigation and reduced motion",async({page},info)=>
   expect(await page.evaluate(()=>matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
   expect(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollBehavior)).toBe("auto");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   await page.screenshot({path:info.outputPath("keyboard-focus.png"),fullPage:true});
 });
