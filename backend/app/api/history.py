@@ -48,7 +48,9 @@ def record(workspace_id, request, user, table, result, digest, asset_id=None):
             .values(workspace_id=workspace_id, kind=kind, asset_id=asset_id)
             .returning(inspections.c.id)
         )
-        compact = {key: value for key, value in result.items() if key not in {"heatmap", "mask"}}
+        compact = {
+            key: value for key, value in result.items() if key not in {"heatmap", "mask", "overlay"}
+        }
         return conn.scalar(
             table.insert()
             .values(

@@ -1,10 +1,3 @@
-# Visual explanations
+# Visual explainability
 
-The autoencoder shows channel-mean absolute reconstruction error. Patch
-distances show where descriptors differ from the normal bank. Restore maps
-to native coordinates before rendering. Fix the upper color limit from
-development calibration and clip larger values. Compare overlays only
-within a model version and scale. The inference decision uses the numeric
-score. Opacity affects display only. Estimated regions identify model
-sensitivity and provide no physical cause diagnosis. The orientation
-classifier has no defect-class target for a defect-specific Grad-CAM.
+PatchCore-inspired scoring uses nearest memory-bank patch distances. Autoencoder maps are reconstruction errors. They are not gradient attention or calibrated probabilities. An original-coordinate overlay is returned with the unchanged inferno scale, frozen thresholds and region boxes. The scoped history retains method/digest/alignment/retention metadata but not uploaded images, overlays, heatmaps or masks. Historical artifacts are explicitly unavailable rather than fabricated. Grad-CAM is not implemented: no validated defect-class target exists for the orientation baseline.
