@@ -174,3 +174,11 @@ Frozen Phase 3/4 scientific limitations remain. The evaluated vision domain is M
 Formal Phase 8 statement: engineering automation can be reviewed with this evidence, but Phase 8 readiness remains conditional on human acceptance and explicit user approval. No Phase 8 work has begun. Do not merge automatically.
 
 Existing draft PR: https://github.com/stevezone17-ops/SealGuard-AI/pull/8.
+
+## Authentication redesign verification — 2026-12-17
+
+Desktop uses a full-height split layout with an original labeled hydraulic SVG and engineering grid; mobile retains compact branding and prioritizes the form. Both account pages share typography, colors and 48px fields. Password visibility, client-only confirmation, requirement indicators, neutral duplicate registration and first-workspace guidance preserve existing authentication/session behavior. No authentication backend, credentials, database migrations or dependencies changed. Existing asset-selection fix remains covered by full workspace workflows.
+
+Verification: 16 frontend units, four PostgreSQL authentication/maintenance tests and six desktop/mobile responsive/authentication/workspace workflows passed; production build, ESLint and TypeScript passed. Both pages tested at 1920, 1440, 1280, 1024, 768, 390 and 360px with Axe WCAG A/AA scans and no detected overflow/violations. Additional narrow effective viewport reflow checks approximate zoom; actual browser 200%/400% zoom remains manual. Before/after screenshots in assets/auth-redesign were captured from real pages and desktop/mobile samples visually inspected. Human review remains pending; PR #8 stays draft. Duplicate registration retains neutral 202 behavior for account-enumeration protection, not an invented email-verification flow. The schematic is illustrative, not live data.
+
+Two additional desktop/mobile workflows passed for neutral duplicate registration and disabled loading-state behavior (eight browser workflows total for this redesign). Review screenshots show unauthenticated pages only. Native invalid email/password-length constraints remain enforced; backend integration preserves cookie/session and authorization checks. Actual browser zoom, screen-reader speech and human review remain limitations.

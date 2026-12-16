@@ -7,18 +7,19 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   test.skip(process.env.SEALGUARD_APPLICATION_MODE!=="postgresql","Requires migrated PostgreSQL");
   test.setTimeout(120000);
   await page.goto("/dashboard");
-  await expect(page.getByRole("heading",{name:"Sign in"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Welcome back"})).toBeVisible();
   await page.getByRole("link",{name:"Create an account"}).click();
-  await expect(page.getByRole("heading",{name:"Create account"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Create your engineering workspace"})).toBeVisible();
   expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   const email = randomUUID()+"@example.test";
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password",{exact:true}).fill("A test-only long passphrase");
+  await page.getByLabel("Confirm password",{exact:true}).fill("A test-only long passphrase");
   const registration = page.waitForResponse(response=>response.url().endsWith("/auth/register")
     && response.request().method()==="POST", {timeout:15000});
   await page.getByRole("button",{name:"Create account"}).click();
   expect((await registration).status()).toBe(202);
-  await expect(page.getByRole("heading",{name:"Sign in"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Welcome back"})).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password",{exact:true}).fill("A test-only long passphrase");
   await page.getByRole("button",{name:"Sign in"}).click();
@@ -148,5 +149,5 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await page.screenshot({path:info.outputPath("reports-workspace.png"),fullPage:true});
   expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
   await page.getByRole("button",{name:"Sign out"}).click();
-  await expect(page.getByRole("heading",{name:"Sign in"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Welcome back"})).toBeVisible();
 });
