@@ -345,3 +345,24 @@ sa.Index(
     diagnostics.c.asset_id,
     diagnostics.c.created_at,
 )
+
+recommendations = owned(
+    "recommendations",
+    column("asset_id", sa.Uuid),
+    column("diagnostic_id", sa.Uuid),
+    column("result", JSONB),
+    column("state", sa.String(24), server_default="pending"),
+    column("work_order_id", sa.Uuid, nullable=True),
+    scoped("asset_id", "assets"),
+    scoped("diagnostic_id", "diagnostics"),
+    scoped("work_order_id", "work_orders"),
+    sa.UniqueConstraint("workspace_id", "diagnostic_id", name="uq_recommendation_source"),
+)
+recommendation_events = owned(
+    "recommendation_events",
+    column("recommendation_id", sa.Uuid),
+    reference("actor_id", "users"),
+    label("action", 24),
+    column("notes", sa.String(4000)),
+    scoped("recommendation_id", "recommendations"),
+)

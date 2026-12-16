@@ -23,6 +23,7 @@ from app.api.iot import install_iot, iot_runtime
 from app.api.jobs import router as jobs_router
 from app.api.maintenance import router as maintenance_router
 from app.api.predictions import router as predictions_router
+from app.api.recommendations import router as recommendations_router
 from app.api.system import router
 from app.api.thresholds import router as thresholds_router
 from app.api.vision import router as vision_router
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(fleet_router)
     app.include_router(explanations_router)
     app.include_router(diagnostics_router)
+    app.include_router(recommendations_router)
     app.include_router(thresholds_router)
     app.include_router(maintenance_router)
     app.include_router(history_router)
