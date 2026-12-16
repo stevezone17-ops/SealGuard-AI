@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound,redirect } from "next/navigation";
 import { Breadcrumbs, Panel, StatusBadge } from "../../../components/dashboard-panel";
 import { BenchmarkModule } from "../../../components/benchmark-module";
 import { dashboardModules } from "../../../lib/modules";
@@ -11,6 +11,7 @@ export function generateStaticParams() {
 }
 
 export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
+  if(process.env.SEALGUARD_APPLICATION_MODE==="postgresql")redirect("/dashboard");
   const { module } = await params;
   const entry = dashboardModules.find(({ id }) => id === module);
   if (!entry) notFound();

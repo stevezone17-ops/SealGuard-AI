@@ -17,6 +17,7 @@ const readinessLabels = {
 };
 
 export default async function Dashboard() {
+  if(process.env.SEALGUARD_APPLICATION_MODE==="postgresql")return null;
   const [status, datasets] = await Promise.all([getSystemStatus(), getDatasetStatus()]);
   return (
     <>

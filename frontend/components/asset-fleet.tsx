@@ -2,9 +2,10 @@
 
 import {useState} from "react";
 import {DataTable,EmptyState} from "./industrial-ui";
+import Link from "next/link";
 import type {Row} from "./workspace-records";
 
-export function AssetFleet({rows,onExplore}:{rows:Row[];onExplore:(id:string)=>void}) {
+export function AssetFleet({rows,onExplore,detailRoot}:{rows:Row[];onExplore:(id:string)=>void;detailRoot?:string}) {
   const [search,setSearch] = useState("");
   const [sort,setSort] = useState("name");
   const [page,setPage] = useState(0);
@@ -24,7 +25,7 @@ export function AssetFleet({rows,onExplore}:{rows:Row[];onExplore:(id:string)=>v
       ["Name","Asset code","Recorded state","Details"]:["Name","Recorded state","Details"]}>
       {matches.slice(current*10,current*10+10).map(row=><tr key={String(row.id)}>
         <th scope="row">{String(row.name)}</th>{showCode&&<td className="technical">{String(row.external_id)}</td>}
-        <td>Snapshot required</td><td><button type="button" className="ui-button"
+        <td>Snapshot required</td><td>{detailRoot&&<Link href={detailRoot+"/"+row.id}>Asset details: {String(row.name)}</Link>}<button type="button" className="ui-button"
           onClick={()=>onExplore(String(row.id))}>Explore {String(row.name)}</button></td>
       </tr>)}
     </DataTable>:<EmptyState title="No matching assets"/>}

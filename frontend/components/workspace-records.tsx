@@ -15,8 +15,8 @@ const keys = ["assets","alerts","orders","items","items","jobs"];
 const sensorCodes = ["pressure","flow","fluid_temperature","vibration","ambient_temperature",
   "speed","current","power","leakage_proxy"];
 
-export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:string;api:Api;onChanged:()=>void}) {
-  const [tab,setTab] = useState(0);
+export function WorkspaceRecords({path,role,api,onChanged,moduleTab}: {path:string;role:string;api:Api;onChanged:()=>void;moduleTab?:number}) {
+  const [tab,setTab] = useState(moduleTab??0);
   const [rows,setRows] = useState<Row[]>([]);
   const [asset,setAsset] = useState("");
   const [sensor,setSensor] = useState("");
@@ -28,11 +28,12 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
   useEffect(()=>{
     let active=true;
     const ticket=++generation.current;
-    api(path+"/assets").then(result=>{
-      if(active&&ticket===generation.current)setRows(result.assets as Row[]);
+    const index=moduleTab??0;
+    api(path+"/"+paths[index]).then(result=>{
+      if(active&&ticket===generation.current)setRows(result[keys[index]] as Row[]);
     }).catch(()=>{if(active&&ticket===generation.current)setMessage("Records could not be loaded.");});
     return()=>{active=false;};
-  },[path,api]);
+  },[path,api,moduleTab]);
 
   async function load(index:number) {
     const ticket=++generation.current;
@@ -74,9 +75,9 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
     catch { await load(tab); setMessage("The requested action could not be completed. Records refreshed; its state may have changed."); }
   }
   return <section className="panel iot-pane">
-    <h2>Workspace records</h2>
-    <div className="iot-actions">{fixed.map((label,index) => <button key={label} type="button"
-      aria-pressed={tab===index} onClick={()=>void load(index)}>{label}</button>)}</div>
+    <h2>{moduleTab===undefined?"Workspace records":fixed[tab]}</h2>
+    {moduleTab===undefined&&<div className="iot-actions">{fixed.map((label,index) => <button key={label} type="button"
+      aria-pressed={tab===index} onClick={()=>void load(index)}>{label}</button>)}</div>}
     <p role="status">{message}</p>
     {tab===0 && configure && <form className="account-fields" onSubmit={e=>void mutate(e,"/assets")}>
       <label>Asset name<input name="name" required maxLength={128}/></label>
@@ -111,7 +112,7 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
     {tab===5 && configure && <button type="button"
       onClick={()=>void action("/jobs","POST",{kind:"report",idempotency_key:crypto.randomUUID()})}>Queue workspace report</button>}
     {tab===5&&<button type="button" onClick={()=>void load(5)}>Refresh job status</button>}
-    {tab===0 && <AssetFleet rows={rows} onExplore={id=>{
+    {tab===0 && <AssetFleet rows={rows} detailRoot={"/dashboard/"+path+"/assets"} onExplore={id=>{
       setAsset(id);setSensor("");setSensorRows([]);void readAsset("sensors",id);
     }}/>}
     {(tab===1||tab===2)&&<MaintenanceRecords key={tab} rows={rows} kind={tab===1?"alerts":"orders"}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigation } from "../../components/navigation";
 import { DashboardNav } from "../../components/dashboard-nav";
-import { WorkspaceConsole } from "../../components/workspace-console";
+import { DatabaseShell } from "../../components/database-shell";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ApplicationToolbar } from "../../components/application-toolbar";
@@ -19,7 +19,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     const user = response?.ok ? await response.json() : null;
     return <><Navigation/><main id="main-content" tabIndex={-1} className="shell dashboard-main">
       <ApplicationToolbar mode="database"/>
-      {user ? <WorkspaceConsole email={user.email}/> : <p>Application backend unavailable.</p>}
+      {user ? <DatabaseShell email={user.email}>{children}</DatabaseShell> : <p>Application backend unavailable.</p>}
     </main></>;
   }
   return (

@@ -4,6 +4,8 @@ import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {WorkspaceRecords,type Row} from "./workspace-records";
 import {WorkspaceOverview} from "./workspace-overview";
+import Link from "next/link";
+import {workspaceModules} from "../lib/workspace-routes";
 
 type Workspace = {id:string;name:string;role:string};
 
@@ -97,7 +99,9 @@ export function WorkspaceConsole({email}: {email:string}) {
       </details>
       <p role="status">{message}</p>
     </section>
-    {workspace && <div key={id}><WorkspaceOverview path={"workspaces/"+id} api={api} revision={revision}/>
+    {workspace && <div key={id}><nav aria-label="Selected workspace modules" className="iot-actions">
+      {Object.entries(workspaceModules).map(([key,label])=><Link key={key} href={`/dashboard/workspaces/${id}/${key}`}>{label}</Link>)}
+      </nav><WorkspaceOverview path={"workspaces/"+id} api={api} revision={revision}/>
       <WorkspaceRecords path={"workspaces/"+id} role={workspace.role} api={api}
         onChanged={()=>setRevision(value=>value+1)}/></div>}
   </>;

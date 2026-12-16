@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import {expect,test} from "@playwright/test";
 import {randomUUID} from "node:crypto";
+test.use({actionTimeout:15000});
 
 test("signs in and creates a persistent workspace and asset", async ({page},info)=>{
   test.skip(process.env.SEALGUARD_APPLICATION_MODE!=="postgresql","Requires migrated PostgreSQL");
-  test.setTimeout(60000);
+  test.setTimeout(120000);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading",{name:"Sign in"})).toBeVisible();
   await page.getByRole("link",{name:"Create an account"}).click();
@@ -29,6 +30,21 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await expect(page.getByRole("button",{name:"Explore Bench pump"})).toBeVisible();
   await expect(page.locator(".ui-metric").filter({hasText:"Registered assets"}).locator("dd")).toContainText("1");
   await page.screenshot({path:info.outputPath("workspace-fleet.png"),fullPage:true});
+  await page.getByRole("navigation",{name:"Selected workspace modules"}).getByRole("link",{name:"Asset fleet",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Asset fleet",exact:true})).toBeVisible();
+  await page.getByRole("link",{name:"Asset details: Bench pump"}).click();
+  await expect(page.getByRole("heading",{name:"Latest available readings",exact:true})).toBeVisible();
+  await page.getByRole("combobox",{name:"Sensor code",exact:true}).selectOption("pressure");
+  await page.getByRole("button",{name:"Configure sensor",exact:true}).click();
+  await expect(page.getByRole("status")).toContainText("Sensor configured.");
+  await page.screenshot({path:info.outputPath("asset-detail.png"),fullPage:true});
+  const moduleNav=page.getByRole("navigation",{name:"Authenticated dashboard modules"});
+  for(const name of ["Executive overview","Historical telemetry","Digital twin history","Prediction history","Visual inspection history","Alert center","Maintenance work orders","Reports","Background jobs"]){
+    await moduleNav.getByRole("link",{name,exact:true}).click();
+    await expect(page.getByRole("heading",{level:1,name,exact:true})).toBeVisible();
+  }
+  await moduleNav.getByRole("link",{name:"Workspaces and account",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Explore Bench pump"})).toBeVisible();
   await page.getByRole("button",{name:"Explore Bench pump"}).click();
   await page.getByRole("button",{name:"Work orders",exact:true}).click();
   await page.getByLabel("Work order title").fill("Inspect bench pump");
