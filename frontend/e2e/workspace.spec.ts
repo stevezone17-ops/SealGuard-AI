@@ -39,6 +39,17 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await page.getByRole("button",{name:"Close",exact:true}).click();
   await expect(page.getByRole("cell",{name:"closed",exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath("maintenance-workspace.png"),fullPage:true});
+  await page.getByRole("button",{name:"Jobs",exact:true}).click();
+  await page.getByRole("button",{name:"Queue workspace report"}).click();
+  await expect(page.getByRole("button",{name:"Cancel queued job"})).toBeVisible();
+  const canceled=page.waitForResponse(response=>response.url().endsWith("/cancel")&&response.request().method()==="POST");
+  await page.getByRole("button",{name:"Cancel queued job"}).click();
+  expect([200,404]).toContain((await canceled).status());
+  await expect(page.getByRole("button",{name:"Cancel queued job"})).toHaveCount(0);
+  const exported=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Export visible CSV"}).click();
+  expect((await exported).suggestedFilename()).toContain("bounded-page.csv");
+  await page.screenshot({path:info.outputPath("reports-workspace.png"),fullPage:true});
   expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
   await page.getByRole("button",{name:"Sign out"}).click();
   await expect(page.getByRole("heading",{name:"Sign in"})).toBeVisible();

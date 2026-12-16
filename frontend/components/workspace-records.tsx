@@ -4,6 +4,7 @@ import { useRef,useState, type FormEvent } from "react";
 import {AssetFleet} from "./asset-fleet";
 import {SensorChart} from "./sensor-chart";
 import {MaintenanceRecords} from "./maintenance-records";
+import {HistoryRecords} from "./history-records";
 
 export type Row = Record<string, unknown>;
 export type Api = (path:string, method?:string, body?:Row) => Promise<Row>;
@@ -60,7 +61,7 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
 
   async function action(suffix:string, method="POST", payload?:Row) {
     try { await api(path+suffix,method,payload); onChanged(); await load(tab); }
-    catch { setMessage("The requested action could not be completed."); }
+    catch { await load(tab); setMessage("The requested action could not be completed. Records refreshed; its state may have changed."); }
   }
   return <section className="panel iot-pane">
     <h2>Workspace records</h2>
@@ -99,6 +100,7 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
     </form>}
     {tab===5 && configure && <button type="button"
       onClick={()=>void action("/jobs","POST",{kind:"report",idempotency_key:crypto.randomUUID()})}>Queue workspace report</button>}
+    {tab===5&&<button type="button" onClick={()=>void load(5)}>Refresh job status</button>}
     {tab===0 && <AssetFleet rows={rows} onExplore={id=>{
       setAsset(id);setSensor("");setSensorRows([]);void readAsset("sensors",id);
     }}/>}
@@ -107,9 +109,7 @@ export function WorkspaceRecords({path,role,api,onChanged}: {path:string;role:st
       onAction={(id,status)=>void action(tab===1?"/alerts/"+id+"/acknowledge":"/work-orders/"+id,
         tab===1?"POST":"PATCH",status?{status}:undefined)}
       onEvents={async id=>{const result=await api(path+"/alerts/"+id+"/events");return result.events as Row[];}}/>}
-    <ul>{(tab<3?[]:rows).map(row=><li key={String(row.id)}>
-      <details><summary>{String(row.name ?? row.title ?? row.rule ?? row.kind ?? row.id)}</summary>
-        <pre>{JSON.stringify(row,null,2)}</pre></details>
-    </li>)}</ul>
+    {tab>=3&&<HistoryRecords key={tab} rows={rows} kind={fixed[tab]}
+      onCancel={tab===5&&configure?id=>void action("/jobs/"+id+"/cancel"):undefined}/>}
   </section>;
 }

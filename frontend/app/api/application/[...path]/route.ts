@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 type Context = {params: Promise<{path: string[]}>};
 const token = "[0-9a-fA-F-]{36}";
-const root = new RegExp(`^workspaces(?:/${token}(?:/(?:assets(?:/${token}(?:/(?:sensors|telemetry|snapshots))?)?|alerts(?:/${token}/acknowledge)?|work-orders(?:/${token})?|jobs(?:/${token}/cancel)?|history/(?:predictions|inspections|models)|members|runs))?)?$`);
+const root = new RegExp(`^workspaces(?:/${token}(?:/(?:assets(?:/${token}(?:/(?:sensors|telemetry|snapshots))?)?|alerts(?:/${token}/(?:acknowledge|events))?|work-orders(?:/${token})?|jobs(?:/${token}/cancel)?|history/(?:predictions|inspections|models)|members|runs))?)?$`);
 const auth = /^auth\/(?:me|register|login|logout|change-password)$/;
 
 async function forward(request: NextRequest, {params}: Context) {

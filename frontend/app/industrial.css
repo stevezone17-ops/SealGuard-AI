@@ -62,3 +62,9 @@ span.status-badge { color:var(--ink); background:var(--surface-secondary); }
 .vision-images figure { overflow:auto; min-width:0; }
 .vision-images figure > img,.vision-images .vision-overlay { width:calc(100% * var(--image-zoom,1)); max-width:none; }
 .vision-images .vision-overlay img { width:100%; max-width:none; }
+.report-workspace { min-width:0; }
+.ui-table-scroll { min-width:0; max-width:100%; }
+.ui-table-scroll table { min-width:48rem; }
+.ui-table-scroll td,.ui-table-scroll th { vertical-align:top; }
+.ui-table-scroll button { white-space:nowrap; }
+@media print { .topbar,.application-toolbar,.dashboard-nav,button,input,select { display:none!important; } body { color:#000;background:#fff; } .panel { break-inside:avoid; } .ui-table-scroll { overflow:visible; } }
