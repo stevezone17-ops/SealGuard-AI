@@ -21,6 +21,9 @@ export function WorkOrderManager({workspace,role}:{workspace:string;role:string}
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const eventGeneration=useRef(0);
+  const heading=useRef<HTMLHeadingElement>(null);
+  const formRef=useRef<HTMLFormElement>(null);
+  const focusForm=()=>requestAnimationFrame(()=>formRef.current?.querySelector<HTMLElement>("input:not([disabled]),select:not([disabled]),textarea:not([disabled])")?.focus());
   const configure=["owner","admin","engineer"].includes(role);
   const terminal=selected&&["closed","canceled"].includes(String(selected.status));
   const canEdit=configure||(role==="operator"&&selected?.assignee_id===actor);
@@ -43,14 +46,15 @@ export function WorkOrderManager({workspace,role}:{workspace:string;role:string}
     setBusy(true);
     try{const result=await api(path+"/work-orders"+(selected?"/"+selected.id:""),selected?"PATCH":"POST",values);
       setRevision(value=>value+1);setMessage("Work order saved.");setSelected(undefined);form.reset();
+      requestAnimationFrame(()=>heading.current?.focus());
       await activity(String(result.id));
     }catch(error){setMessage(error instanceof Error?error.message:"Work order rejected.");}
     finally{setBusy(false);}
   }
-  return <section className="panel iot-pane"><h2>Operational work orders</h2><p role="status">{message}</p>
+  return <section className="panel iot-pane"><h2 ref={heading} tabIndex={-1}>Operational work orders</h2><p role="status">{message}</p>
     <p>Records describe authorized maintenance administration. Synthetic alerts do not establish physical maintenance instructions.</p>
-    {configure&&<button type="button" onClick={()=>{setSelected(undefined);setEvents([]);}}>New work order</button>}
-    {(configure||selected&&canEdit)&&<form key={String(selected?.id??"create")} className="account-fields" onSubmit={e=>void save(e)}>
+    {configure&&<button type="button" onClick={()=>{setSelected(undefined);setEvents([]);focusForm();}}>New work order</button>}
+    {(configure||selected&&canEdit)&&<form ref={formRef} key={String(selected?.id??"create")} className="account-fields" onSubmit={e=>void save(e)}>
       <h3>{selected?"Edit work order":"Create work order"}</h3>
       {!selected&&<><label>Find maintenance asset<input type="search" value={assetQuery} onChange={e=>setAssetQuery(e.target.value)}/></label>
         <label>Maintenance asset<select name="asset_id" required><option value="">Choose matching asset</option>{assets.map(asset=><option key={String(asset.id)} value={String(asset.id)}>{String(asset.name)} · {String(asset.external_id)}</option>)}</select></label>
@@ -72,10 +76,10 @@ export function WorkOrderManager({workspace,role}:{workspace:string;role:string}
       {orders.map(order=><tr key={String(order.id)}><th scope="row">{String(order.title)}</th><td>{String(order.status)}</td><td>{String(order.priority)}</td>
         <td>{String(order.assignee_id??"Unassigned")}</td><td>{String(order.scheduled_at??"Unscheduled")} / {String(order.due_at??"No due date")}</td>
         <td>{String(order.completed_at??"Not completed")}<p>{String(order.completion_information??"")}</p></td><td>
-          {(configure||role==="operator"&&order.assignee_id===actor)&&<button type="button" onClick={()=>{setSelected(order);void activity(String(order.id));}}>Edit {String(order.title)}</button>}
+          {(configure||role==="operator"&&order.assignee_id===actor)&&<button type="button" onClick={()=>{setSelected(order);void activity(String(order.id));focusForm();}}>Edit {String(order.title)}</button>}
           <button type="button" onClick={()=>void activity(String(order.id))}>Activity: {String(order.title)}</button></td></tr>)}
     </DataTable>:<EmptyState title="No maintenance records returned"/>}
     <section aria-label="Work order activity"><h3>Activity history</h3><p>Up to 200 recorded actions. Activity before this schema upgrade is unavailable.</p>
-      <ol>{events.map(event=><li key={String(event.id)}><time>{String(event.created_at)}</time> · {String(event.action)} · actor {String(event.actor_id)}<pre>{JSON.stringify(event.details,null,2)}</pre></li>)}</ol></section>
+      <ol>{events.map(event=><li key={String(event.id)}><time>{String(event.created_at)}</time> · {String(event.action)} · actor {String(event.actor_id)}<details><summary>Recorded changes</summary><pre>{JSON.stringify(event.details,null,2)}</pre></details></li>)}</ol></section>
   </section>;
 }

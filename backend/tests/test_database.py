@@ -3,6 +3,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.database import expected_revision
 from app.core.config import Settings
 from app.main import create_app
 
@@ -22,3 +23,16 @@ def test_actual_postgres_readiness(tmp_path):
         response = client.get("/ready")
         assert response.status_code == 200
         assert response.json() == {"ready": True, "mode": "postgresql"}
+
+
+def test_readiness_requires_current_migration_head():
+    from pathlib import Path
+
+    from alembic.script import ScriptDirectory
+
+    assert (
+        expected_revision()
+        == ScriptDirectory(
+            str(Path(__file__).resolve().parents[1] / "migrations")
+        ).get_current_head()
+    )

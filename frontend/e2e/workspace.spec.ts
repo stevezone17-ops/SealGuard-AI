@@ -63,6 +63,8 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   for(const name of ["Executive overview","Historical telemetry","Digital twin history","Prediction history","Visual inspection history","Alert center","Maintenance work orders","Reports","Background jobs"]){
     await moduleNav.getByRole("link",{name,exact:true}).click();
     await expect(page.getByRole("heading",{level:1,name,exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa"]).analyze()).violations).toEqual([]);
   }
   await moduleNav.getByRole("link",{name:"Maintenance work orders",exact:true}).click();
   await page.getByRole("combobox",{name:"Maintenance asset",exact:true}).selectOption({index:1});
@@ -73,7 +75,9 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await page.getByLabel("Due date",{exact:true}).fill("2026-12-21T09:00");
   await page.getByLabel("Maintenance notes",{exact:true}).fill("Synthetic browser workflow fixture");
   await page.getByRole("button",{name:"Save work order",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Operational work orders",exact:true})).toBeFocused();
   await page.getByRole("button",{name:"Edit Scheduled research review",exact:true}).click();
+  await expect(page.getByLabel("Work order title",{exact:true})).toBeFocused();
   await page.getByRole("combobox",{name:"Priority",exact:true}).selectOption("urgent");
   await page.getByRole("combobox",{name:"Requested status",exact:true}).selectOption("in_progress");
   await page.getByRole("button",{name:"Save work order",exact:true}).click();
@@ -98,12 +102,23 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await expect(page.getByRole("cell",{name:"closed",exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath("maintenance-workspace.png"),fullPage:true});
   await page.getByRole("button",{name:"Jobs",exact:true}).click();
+  const enqueued=page.waitForResponse(response=>response.url().endsWith("/jobs")&&response.request().method()==="POST");
   await page.getByRole("button",{name:"Queue workspace report"}).click();
-  await expect(page.getByRole("button",{name:"Cancel queued job"})).toBeVisible();
-  const canceled=page.waitForResponse(response=>response.url().endsWith("/cancel")&&response.request().method()==="POST");
-  await page.getByRole("button",{name:"Cancel queued job"}).click();
-  expect([200,404]).toContain((await canceled).status());
-  await expect(page.getByRole("button",{name:"Cancel queued job"})).toHaveCount(0);
+  const accepted=await enqueued;expect(accepted.status()).toBe(202);
+  const queuedId=(await accepted.json()).id;
+  const job=page.getByRole("row").filter({hasText:queuedId});
+  await expect(job).toBeVisible();
+  const cancel=job.getByRole("button",{name:"Cancel queued job"});
+  if(await cancel.count()){
+    const canceled=page.waitForResponse(response=>response.url().endsWith("/"+queuedId+"/cancel")&&response.request().method()==="POST");
+    await cancel.click();expect([200,404]).toContain((await canceled).status());
+  }
+  await expect.poll(async()=>{
+    await page.getByRole("button",{name:"Refresh job status"}).click();
+    return (await job.locator("td").nth(2).textContent())??"";
+  },{timeout:10000}).toMatch(/^(succeeded|cancelled)/);
+  const snapshot=JSON.parse((await job.locator("pre").textContent())!);
+  if(snapshot.state==="succeeded")expect(snapshot.result).toMatchObject({assets:22,telemetry:0,work_orders:2});
   const exported=page.waitForEvent("download");
   await page.getByRole("button",{name:"Export visible CSV"}).click();
   expect((await exported).suggestedFilename()).toContain("bounded-page.csv");

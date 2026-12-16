@@ -7,7 +7,9 @@ test("measures production navigation and responsive keyboard behavior",async({pa
     let requests=0;
     const count=()=>requests++;
     page.on("request",count);
-    await page.goto("/dashboard",{waitUntil:"networkidle"});
+    await page.goto("/dashboard",{waitUntil:"load"});
+    await expect(page.getByRole("heading",{name:"System overview",exact:true})).toBeVisible();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const timing=await page.evaluate(()=>{
       const navigation=performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
       const resources=performance.getEntriesByType("resource") as PerformanceResourceTiming[];
@@ -32,6 +34,6 @@ test("measures production navigation and responsive keyboard behavior",async({pa
   await expect(page.locator("#main-content")).toBeFocused();
   await writeFile(info.outputPath("production-performance.json"),JSON.stringify({
     browser:info.project.name,samples,js_heap_used_bytes:heap??null,
-    conditions:"Local production Next server, same-machine API, five sequential navigations; cache state uncontrolled; CDP heap is current JS heap, not total browser memory."
+    conditions:"Local production Next server, same-machine API, five sequential navigations captured after load and two animation frames; cache state uncontrolled; CDP heap is current JS heap, not total browser memory."
   },null,2));
 });

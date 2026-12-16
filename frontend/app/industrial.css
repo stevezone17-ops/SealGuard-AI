@@ -69,3 +69,17 @@ span.status-badge { color:var(--ink); background:var(--surface-secondary); }
 .ui-table-scroll button { white-space:nowrap; }
 @media print { .topbar,.application-toolbar,.dashboard-nav,button,input,select { display:none!important; } body { color:#000;background:#fff; } .panel { break-inside:avoid; } .ui-table-scroll { overflow:visible; } }
 .heatmap-legend { height:1.25rem; border:1px solid var(--line); width:min(100%,30rem); }
+.dashboard-main > h1 { font-size:1.75rem; font-weight:650; margin-block:1rem .5rem; }
+.dashboard-main nav[aria-label="Authenticated dashboard modules"] { display:flex; flex-wrap:wrap; gap:.5rem; padding-block:.75rem; border-bottom:1px solid var(--line); }
+.dashboard-main nav[aria-label="Authenticated dashboard modules"] a { padding:.4rem .55rem; border:1px solid var(--line); border-radius:.25rem; font-size:.8rem; }
+.dashboard-main nav[aria-label="Authenticated dashboard modules"] a[aria-current] { border-color:var(--accent); color:var(--accent); }
+.iot-pane h2 { font-size:1.15rem; font-weight:650; }
+.iot-pane h3 { font-weight:600; margin-block:.5rem; }
+.account-fields textarea { width:100%; min-height:5rem; border:1px solid #738489; border-radius:.25rem; padding:.45rem; }
+.fleet-controls label { min-width:0; max-width:100%; }
+.fleet-controls input,.fleet-controls select { max-width:100%; }
+.iot-pane p,.iot-pane li,.technical { overflow-wrap:anywhere; }
+.iot-pane .account-fields { min-width:0; max-width:min(42rem,100%); }
+.account-fields input,.account-fields select,.account-fields textarea { min-width:0; max-width:100%; }
+.dashboard-header { flex-wrap:wrap; }
+.dashboard-header p { max-width:100%; overflow-wrap:anywhere; }

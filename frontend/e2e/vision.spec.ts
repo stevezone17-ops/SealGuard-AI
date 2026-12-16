@@ -30,9 +30,11 @@ test("reviews a local image while benchmark evaluation is pending", async ({page
   const file = page.getByLabel("Drop an image or select a file");
   await file.setInputFiles({name:"sample.txt", mimeType:"text/plain", buffer:Buffer.from("fixture")});
   await expect(page.getByText(/Choose a JPEG/)).toBeVisible();
+  await file.focus();
   await file.setInputFiles({name:"fixture.png", mimeType:"image/png", buffer:Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aS1sAAAAASUVORK5CYII=", "base64")});
   await expect(page.getByAltText("Uploaded component")).toBeVisible();
+  await expect(file).toBeFocused();
   await expect(page.getByRole("button", {name:"Inspect image"})).toBeDisabled();
   await page.getByLabel("Image zoom").selectOption("2");
   await page.getByRole("button",{name:"Reset image view"}).click();
