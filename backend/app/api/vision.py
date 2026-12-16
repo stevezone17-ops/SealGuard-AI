@@ -103,7 +103,14 @@ def inspect_bytes(request, payload, identifier):
             mask, boxes = regions(mapped, card["pixel_threshold"])
             explanation = explain(image, mapped, max(card["pixel_threshold"], 1e-8), card["family"])
             result.update(
-                regions=boxes, heatmap=png(explanation["heatmap"]), mask=png(Image.fromarray(mask))
+                regions=boxes,
+                heatmap=png(explanation["heatmap"]),
+                mask=png(Image.fromarray(mask)),
+                heatmap_scale={
+                    **explanation["scale_metadata"],
+                    "legend_png": png(explanation["legend"]),
+                    "pixel_threshold": float(card["pixel_threshold"]),
+                },
             )
         return result
     except (OSError, KeyError, ValueError, RuntimeError, ImportError):

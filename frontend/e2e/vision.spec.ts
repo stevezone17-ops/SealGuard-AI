@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { existsSync } from "node:fs";
 
 test("renders a genuine local benchmark inspection", async ({page, request}) => {
+  test.setTimeout(90000);
   const sample = "../data/raw/mvtec/metal_nut/test/bent/000.png";
   const inventory = await request.get("/api/vision/models");
   const {models} = await inventory.json();
@@ -15,6 +16,8 @@ test("renders a genuine local benchmark inspection", async ({page, request}) => 
   await expect(page.getByText("Anomaly score", {exact:true})).toBeVisible({timeout:60000});
   await expect(page.getByAltText("Model anomaly heatmap")).toBeVisible();
   await expect(page.getByAltText("Thresholded anomaly mask")).toBeVisible();
+  await expect(page.getByRole("region",{name:"Anomaly heatmap color scale"})).toBeVisible();
+  await expect(page.getByText(/clip\(anomaly_score/)).toBeVisible();
   await page.getByLabel("Overlay opacity").focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByAltText("Model anomaly heatmap")).toHaveCSS("opacity", "0.5");

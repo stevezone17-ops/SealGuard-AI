@@ -16,6 +16,8 @@ test("runs a simulated asset and navigates its sensors", async ({page, request},
     await page.getByRole("combobox", {name:"Sensor",exact:true}).selectOption("fluid_temperature");
     await expect(page.getByRole("img", {name:/fluid_temperature history/})).toBeVisible();
     await page.getByLabel("Visible samples").selectOption("25");
+    await page.getByRole("combobox",{name:"Chart style",exact:true}).selectOption("area");
+    await expect(page.locator(".ui-chart polygon").first()).toBeVisible();
     await page.getByRole("combobox",{name:"Compare sensor",exact:true}).selectOption("pressure");
     await expect(page.getByRole("img",{name:/pressure comparison/})).toBeVisible();
     const updates=[];

@@ -46,11 +46,22 @@ export function IotMonitor() {
   const [timeline,setTimeline] = useState<{time:string;text:string}[]>([]);
   const [throughput,setThroughput] = useState<number|null>(null);
   const previousCount=useRef<{time:number;count:number}|null>(null);
+  const [streamRate,setStreamRate]=useState<number|null>(null);
+  const streamWindow=useRef<{time:number;keys:Set<string>}>({time:0,keys:new Set()});
+  const streamSeen=useRef(new Set<string>());
 
   useEffect(() => {
     const stream = new EventSource("/api/iot/stream");
     stream.onmessage = e => {
-      setRecords(JSON.parse(e.data));
+      const incoming=JSON.parse(e.data) as Reading[];
+      setRecords(incoming.slice(0,1000));
+      const now=performance.now();
+      const window=streamWindow.current;
+      if(!window.time)window.time=now;
+      incoming.forEach(item=>{const key=`${item.event.run_id}/${item.event.asset_id}/${item.event.sensor_id}/${item.event.sequence}`;
+        if(!streamSeen.current.has(key)){window.keys.add(key);streamSeen.current.add(key);
+          if(streamSeen.current.size>4000)streamSeen.current.delete(streamSeen.current.values().next().value!);}});
+      if(now-window.time>=1000){setStreamRate(window.keys.size*1000/(now-window.time));streamWindow.current={time:now,keys:new Set()};}
       setConnected(true);
     };
     stream.onerror = () => setConnected(false);
@@ -139,6 +150,7 @@ export function IotMonitor() {
         <dt>Transport</dt><dd>{status ? `${status.transport} · ${status.connected ? "connected" : "offline"}` : "Unavailable"}</dd>
         <dt>Accepted samples</dt><dd>{status?.counters.accepted ?? 0}</dd>
         <dt>Observed ingestion rate</dt><dd>{throughput===null?"Unavailable":throughput.toFixed(1)+" samples/s"}</dd>
+        <dt>Distinct streamed observations</dt><dd>{!connected?"Stream offline":streamRate===null?"Collecting":streamRate.toFixed(1)+" samples/s (unique event identities per stream window)"}</dd>
         <dt>Mean ingestion latency</dt><dd>{status?.mean_ingestion_ms?.toFixed(1) ?? "—"} ms</dd>
         <dt>Research state</dt><dd>{twin?.state ?? "Insufficient data"}</dd>
         <dt>Health index</dt><dd>{twin?.health_index?.toFixed(2) ?? "Unavailable"}</dd></dl>

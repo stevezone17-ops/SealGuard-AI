@@ -22,6 +22,7 @@ from app.api.jobs import router as jobs_router
 from app.api.maintenance import router as maintenance_router
 from app.api.predictions import router as predictions_router
 from app.api.system import router
+from app.api.thresholds import router as thresholds_router
 from app.api.vision import router as vision_router
 from app.api.workspaces import router as workspaces_router
 from app.core.config import Settings
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(workspaces_router)
     app.include_router(assets_router)
     app.include_router(fleet_router)
+    app.include_router(thresholds_router)
     app.include_router(maintenance_router)
     app.include_router(history_router)
     app.include_router(jobs_router)

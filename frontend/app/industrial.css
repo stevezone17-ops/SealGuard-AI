@@ -68,3 +68,4 @@ span.status-badge { color:var(--ink); background:var(--surface-secondary); }
 .ui-table-scroll td,.ui-table-scroll th { vertical-align:top; }
 .ui-table-scroll button { white-space:nowrap; }
 @media print { .topbar,.application-toolbar,.dashboard-nav,button,input,select { display:none!important; } body { color:#000;background:#fff; } .panel { break-inside:avoid; } .ui-table-scroll { overflow:visible; } }
+.heatmap-legend { height:1.25rem; border:1px solid var(--line); width:min(100%,30rem); }

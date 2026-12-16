@@ -133,6 +133,30 @@ runs = owned(
     label("provenance", 40),
     sa.UniqueConstraint("workspace_id", "external_id", name="uq_run_workspace_code"),
 )
+sensor_thresholds = owned(
+    "sensor_thresholds",
+    column("asset_id", sa.Uuid),
+    column("sensor_id", sa.Uuid),
+    reference("actor_id", "users"),
+    column("lower_bound", sa.Double, nullable=True),
+    column("upper_bound", sa.Double, nullable=True),
+    label("unit", 24),
+    label("source_note", 240),
+    sa.ForeignKeyConstraint(
+        ["workspace_id", "asset_id", "sensor_id"],
+        ["sensors.workspace_id", "sensors.asset_id", "sensors.id"],
+        name="fk_threshold_sensor_scope",
+    ),
+    sa.CheckConstraint(
+        "lower_bound IS NULL OR upper_bound IS NULL OR lower_bound < upper_bound", name="bounds"
+    ),
+)
+sa.Index(
+    "ix_threshold_sensor_time",
+    sensor_thresholds.c.workspace_id,
+    sensor_thresholds.c.sensor_id,
+    sensor_thresholds.c.created_at,
+)
 telemetry = owned(
     "telemetry",
     column("asset_id", sa.Uuid),

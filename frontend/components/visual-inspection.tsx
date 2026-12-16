@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 type Inspection = {
+  heatmap_scale?:{minimum:number;maximum:number;data_minimum:number;data_maximum:number;normalization:string;colormap:string;calibrated_probability:boolean;pixel_threshold:number;legend_png:string;colors:{position:number;hex:string}[]};
   decision: string; score: number; threshold: number; latency_ms: number;
   version: string; model_id: string; heatmap?: string; mask?: string;
   dimensions: [number, number]; regions: {x:number; y:number; width:number; height:number}[];
@@ -119,6 +120,13 @@ export function VisualInspection() {
       <dt>Decision threshold</dt><dd>{result.threshold.toPrecision(4)}</dd>
       <dt>Inference latency</dt><dd>{result.latency_ms.toFixed(1)} ms</dd>
       <dt>Model version</dt><dd>{result.model_id} · {result.version.slice(0, 12)}</dd></dl>}
+    {result?.heatmap_scale&&<section aria-label="Anomaly heatmap color scale"><h3>Heatmap color scale</h3>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="heatmap-legend" src={result.heatmap_scale.legend_png} alt="Inferno anomaly-score color scale"/>
+      <p>{result.heatmap_scale.minimum.toPrecision(4)} — {result.heatmap_scale.maximum.toPrecision(4)} model anomaly score · {result.heatmap_scale.colormap}</p>
+      <p>Normalization: {result.heatmap_scale.normalization}. Values below zero and above the display maximum are clipped. This scale is not a calibrated probability.</p>
+      <p>Actual image score range: {result.heatmap_scale.data_minimum.toPrecision(4)} to {result.heatmap_scale.data_maximum.toPrecision(4)}. Frozen pixel threshold: {result.heatmap_scale.pixel_threshold.toPrecision(4)}.</p>
+    </section>}
     <p>Heatmaps show relative anomaly intensity, not calibrated defect likelihood. Binary masks use the frozen pixel threshold. Localization quality is limited; bounding boxes and defect type classification are not inferred.</p>
   </section>;
 }

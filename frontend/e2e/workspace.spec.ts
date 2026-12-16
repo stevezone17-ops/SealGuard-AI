@@ -52,6 +52,12 @@ test("signs in and creates a persistent workspace and asset", async ({page},info
   await page.getByRole("combobox",{name:"Sensor code",exact:true}).selectOption("pressure");
   await page.getByRole("button",{name:"Configure sensor",exact:true}).click();
   await expect(page.getByRole("status")).toContainText("Sensor configured.");
+  await page.getByRole("combobox",{name:"Historical sensor",exact:true}).selectOption({index:1});
+  await page.getByLabel("Lower reference bound (bar)").fill("90");
+  await page.getByLabel("Upper reference bound (bar)").fill("145");
+  await page.getByLabel("Threshold source or rationale").fill("Synthetic visualization reference");
+  await page.getByRole("button",{name:"Record reference thresholds"}).click();
+  await expect(page.getByRole("status").filter({hasText:"Reference thresholds recorded."})).toBeVisible();
   await page.screenshot({path:info.outputPath("asset-detail.png"),fullPage:true});
   const moduleNav=page.getByRole("navigation",{name:"Authenticated dashboard modules"});
   for(const name of ["Executive overview","Historical telemetry","Digital twin history","Prediction history","Visual inspection history","Alert center","Maintenance work orders","Reports","Background jobs"]){

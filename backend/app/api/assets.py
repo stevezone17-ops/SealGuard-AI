@@ -204,8 +204,11 @@ def samples(
     sensor_id: UUID,
     limit: PageSize = 100,
     before: datetime | None = None,
+    after: datetime | None = None,
 ):
-    if before is not None and before.tzinfo is None:
+    if any(value is not None and value.tzinfo is None for value in (before, after)):
+        raise HTTPException(422)
+    if after is not None and after >= (before or datetime.now(UTC)):
         raise HTTPException(422)
     with database(request).engine.connect() as conn:
         grant(conn, workspace_id, user["id"], "read")
@@ -218,6 +221,7 @@ def samples(
                     telemetry.c.asset_id == asset_id,
                     telemetry.c.sensor_id == sensor_id,
                     telemetry.c.event_time < (before or datetime.now(UTC)),
+                    *([telemetry.c.event_time >= after] if after is not None else []),
                 )
                 .order_by(telemetry.c.event_time.desc(), telemetry.c.id.desc())
                 .limit(limit)
