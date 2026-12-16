@@ -262,3 +262,15 @@ def transition(
             )
         )
     return {"id": order_id, "status": values.get("status", current["status"])}
+
+
+@router.get("/alerts/intelligence")
+def intelligent_alerts(workspace_id: UUID, request: Request, user: CurrentUser):
+    from app.services.priorities import prioritize
+
+    return {
+        "items": [
+            {**row, "intelligence": prioritize(row)}
+            for row in history(request, user, workspace_id, alerts, 100)
+        ]
+    }
