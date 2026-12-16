@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect,useRef,useState, type FormEvent } from "react";
+import {MaintenanceAssetSelect} from "./maintenance-asset-select";
 import {AssetFleet} from "./asset-fleet";
 import {SensorChart} from "./sensor-chart";
 import {MaintenanceRecords} from "./maintenance-records";
@@ -54,7 +55,7 @@ export function WorkspaceRecords({path,role,api,onChanged,moduleTab}: {path:stri
       await api(path+suffix,method,data);
       onChanged();
       await load(tab);
-    } catch { setMessage("The change could not be saved."); }
+    } catch (error) { setMessage(error instanceof Error?error.message:"The change could not be saved. Check the selected asset and required fields."); }
   }
 
   async function readAsset(kind:"sensors"|"telemetry"|"snapshots", selected=asset) {
@@ -105,7 +106,7 @@ export function WorkspaceRecords({path,role,api,onChanged,moduleTab}: {path:stri
         extra.length>0 && <pre>{JSON.stringify(extra,null,2)}</pre>}
     </>}
     {tab===2 && configure && <form className="account-fields" onSubmit={e=>void mutate(e,"/work-orders")}>
-      <label>Asset identifier<input name="asset_id" defaultValue={asset} required/></label>
+      <MaintenanceAssetSelect key={path} path={path} api={api}/>
       <label>Work order title<input name="title" required maxLength={240}/></label>
       <button>Create work order</button>
     </form>}

@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {useApplicationRequest} from "../lib/application-client";
+import {MaintenanceAssetSelect} from "./maintenance-asset-select";
 import {DataTable,EmptyState} from "./industrial-ui";
 import type {Row} from "./workspace-records";
 
@@ -13,9 +14,9 @@ function localDate(value:unknown){
 export function WorkOrderManager({workspace,role}:{workspace:string;role:string}){
   const api=useApplicationRequest();
   const path="workspaces/"+workspace;
-  const [orders,setOrders]=useState<Row[]>([]),[members,setMembers]=useState<Row[]>([]),[assets,setAssets]=useState<Row[]>([]);
+  const [orders,setOrders]=useState<Row[]>([]),[members,setMembers]=useState<Row[]>([]);
   const [actor,setActor]=useState("");
-  const [revision,setRevision]=useState(0),[assetQuery,setAssetQuery]=useState("");
+  const [revision,setRevision]=useState(0);
   const [selected,setSelected]=useState<Row>();
   const [events,setEvents]=useState<Row[]>([]);
   const [message,setMessage]=useState("");
@@ -30,8 +31,6 @@ export function WorkOrderManager({workspace,role}:{workspace:string;role:string}
   useEffect(()=>{let active=true;void Promise.all([api(path+"/work-orders"),api(path+"/maintenance-members"),api("auth/me")]).then(([records,eligible,me])=>{
     if(active){setOrders(records.orders as Row[]);setMembers(eligible.members as Row[]);setActor(String(me.id));}
   }).catch(()=>{if(active)setMessage("Maintenance records unavailable.");});return()=>{active=false;};},[path,api,revision]);
-  useEffect(()=>{let active=true;void api(path+"/fleet?q="+encodeURIComponent(assetQuery)).then(result=>{if(active)setAssets(result.assets as Row[]);})
-    .catch(()=>{if(active)setMessage("Asset lookup unavailable.");});return()=>{active=false;};},[path,api,assetQuery]);
   async function activity(id:string){const ticket=++eventGeneration.current;setEvents([]);
     try{const result=await api(path+"/work-orders/"+id+"/activity");if(ticket===eventGeneration.current)setEvents(result.events as Row[]);}
     catch{if(ticket===eventGeneration.current)setMessage("Activity history unavailable.");}}
@@ -56,9 +55,7 @@ export function WorkOrderManager({workspace,role}:{workspace:string;role:string}
     {configure&&<button type="button" onClick={()=>{setSelected(undefined);setEvents([]);focusForm();}}>New work order</button>}
     {(configure||selected&&canEdit)&&<form ref={formRef} key={String(selected?.id??"create")} className="account-fields" onSubmit={e=>void save(e)}>
       <h3>{selected?"Edit work order":"Create work order"}</h3>
-      {!selected&&<><label>Find maintenance asset<input type="search" value={assetQuery} onChange={e=>setAssetQuery(e.target.value)}/></label>
-        <label>Maintenance asset<select name="asset_id" required><option value="">Choose matching asset</option>{assets.map(asset=><option key={String(asset.id)} value={String(asset.id)}>{String(asset.name)} · {String(asset.external_id)}</option>)}</select></label>
-        <p>Search returns a bounded server page; narrow the query to locate an asset.</p></>}
+      {!selected&&<MaintenanceAssetSelect key={path} path={path} api={api}/>}
       <label>Work order title<input name="title" defaultValue={String(selected?.title??"")} maxLength={240} required disabled={!configure||!!terminal}/></label>
       <label>Assignee<select name="assignee_id" defaultValue={String(selected?.assignee_id??"")} disabled={!configure||!!terminal}>
         <option value="">Unassigned</option>{members.map(member=><option key={String(member.user_id)} value={String(member.user_id)}>{String(member.display_name||member.user_id)} · {String(member.role)}</option>)}</select></label>

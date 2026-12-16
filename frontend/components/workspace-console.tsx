@@ -1,4 +1,5 @@
 "use client";
+import {workspaceError} from "../lib/workspace-error";
 
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
@@ -15,7 +16,7 @@ async function request(path:string, method="GET", body?:Row):Promise<Row> {
     body:body?JSON.stringify(body):undefined,cache:"no-store",
   });
   if (response.status===401) throw Error("Session ended", {cause:401});
-  if (!response.ok) throw Error("Workspace request failed");
+  if (!response.ok) throw Error(workspaceError(response.status));
   return response.json();
 }
 

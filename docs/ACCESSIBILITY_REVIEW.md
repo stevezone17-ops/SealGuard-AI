@@ -9,3 +9,11 @@ The application uses native forms/details and no custom modal dialog; custom-dia
 Human review status: **pending**. Use the [human checklist](PHASE_7_HUMAN_ACCESSIBILITY_CHECKLIST.md). Reviewer identity, date, browser/tool and observed issues must come from the reviewer. A pending checklist is not a pass. The PR remains draft until essential human acceptance is resolved.
 
 Actual automated test counts and evidence paths are recorded in [completion report](PHASE_7_COMPLETION.md). Before/after review screenshots are in docs/assets/phase7-final; raw browser outputs remain in ignored data/phase7-final5-*.
+
+## Work-order asset selection usability fix
+
+Both the workspace console and dedicated maintenance module use a shared required native select showing asset names and codes, submitting internal IDs. Workspace-scoped server search and paging provide access beyond the first 20 assets. Loading, empty and failure states are announced; changing search/page clears selection. Native keyboard navigation and browser required-field validation are retained. Request failures explain validation, authorization and unavailable records without exposing backend details.
+
+Regression coverage includes the labeled native control, safe error messages, PostgreSQL creation using fleet results, rejection of display names and cross-workspace assets, and unauthorized lookup/creation. Human assistive-technology review remains pending; PR #8 stays draft.
+
+Verification: 15 frontend unit tests, four PostgreSQL maintenance/fleet tests and two full authenticated desktop/mobile browser workflows passed. Browser regression checks keyboard selection, submitted/returned asset IDs, a validation-error response, successful persistence and Axe checks. ESLint, TypeScript, production build, Ruff and diff whitespace checks passed. Browser evidence: ignored data/workorder-browser-retry.log. These automated checks do not replace pending human review.
