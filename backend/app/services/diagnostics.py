@@ -7,7 +7,7 @@ from statistics import mean, pstdev
 from time import perf_counter
 
 RULE_VERSION = "diagnostic-v1"
-EXPECTED = {"pressure": "bar", "flow": "l/min", "fluid_temperature": "degC", "vibration": "mm/s"}
+EXPECTED = {"pressure": "bar", "flow": "L/min", "fluid_temperature": "degC", "vibration": "mm/s"}
 
 
 def diagnose(rows, now, bounds, freshness_seconds=10, window_seconds=300):

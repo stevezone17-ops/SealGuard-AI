@@ -60,3 +60,12 @@ def test_review_and_idempotent_order_and_isolation(tmp_path):
         assert owner.post(route + "/work-order").json()["id"] == order
         assert owner.get(route).json()["work_order_id"] == order
         assert len(owner.get(route).json()["events"]) == 3
+        inbox = owner.get(base + "/recommendations/notifications/inbox").json()["items"]
+        assert len(inbox) == 1 and inbox[0]["read"] is False
+        notification = base + "/recommendations/notifications/" + inbox[0]["id"] + "/read"
+        assert other.post(notification).status_code == 404
+        assert owner.post(notification).json() == {"read": True}
+        assert (
+            owner.get(base + "/recommendations/notifications/inbox").json()["items"][0]["read"]
+            is True
+        )

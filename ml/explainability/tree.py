@@ -34,6 +34,8 @@ def explain(model, frame, metadata, prediction_id):
         for name, value in zip(names, terms[position, :-1], strict=True):
             field = name.split("__", 1)[-1]
             raw = original.iloc[position].get(field)
+            if field.startswith("Type_"):
+                raw = int(original.iloc[position]["Type"] == field.removeprefix("Type_"))
             unit = field.rsplit("[", 1)[-1].rstrip("]") if "[" in field else "category"
             contributions.append(
                 {
