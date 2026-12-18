@@ -8,6 +8,9 @@ Model directories must remain outside untrusted users' write access.
 
 joblib is executable deserialization of trusted artifacts; a digest supplied by
 an attacker does not make a pickle safe. No uploaded model files are supported.
-Torch 2.8.0 advisories remain an open release blocker; weights-only loading is a
-mitigation, not a declaration that all advisories are irrelevant. Upgrades must
-preserve frozen inference outputs and attribution additivity before acceptance.
+Torch2.8.0 was replaced by Torch2.13.0/torchvision0.28.0. The updated vision
+manifest audit reports zero known advisories. One frozen PatchCore train/good
+sample had zero score/field difference across runtimes (checked tolerance
+rtol1e-5/atol1e-6); six targeted software tests passed. This is limited runtime
+compatibility evidence, not a fresh held-out scientific benchmark evaluation.
+Weights-only loading remains defense in depth, not a universal security guarantee.

@@ -13,7 +13,7 @@ Severity below is engineering triage; scanner identifiers retain their own ratin
 | SG9-06 | Medium | Workflow actions use mutable version tags; Phase 9 triggers absent | Open; immutable refs and dependent-branch workflow coverage |
 | SG9-07 | Medium | Login throttling is process-local | Open deployment limitation; require shared limiter before multi-instance release |
 | SG9-08 | Medium | Cold scientific imports can exceed 15s proxy deadline under memory pressure | Open; bounded cold-start experiments and transparent failure handling |
-| SG9-09 | High | Torch 2.8.0: nine advisory records, one without a listed fix | Open release blocker; compatible runtime and applicability review required |
+| SG9-09 | High | Torch 2.8.0: nine advisory records | Upgraded Torch2.13.0/torchvision0.28.0; manifest re-audit zero known advisories; frozen sample score/field exact and six targeted tests passed |
 
 Full resolved transitive Python inventory and per-assert static triage remain open. No clean
 security assessment is implied. Human accessibility remains deferred; PRs 8 and 9

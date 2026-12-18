@@ -12,6 +12,10 @@ triage against the image decoder entry points. ML/vision inventories and static
 analysis were evaluated separately. Torch 2.8.0 has nine reported advisory records,
 including PYSEC-2026-139 with no listed fixed version. This is an open release
 blocker pending applicability review and a compatible patched-runtime evaluation.
+Update: Torch2.13.0/torchvision0.28.0 replaced the affected runtime; re-audit of
+the updated vision manifest returned zero known advisories. Frozen sample outputs
+matched exactly and six targeted regression cases passed. Initial results above
+are retained as provenance, not current unresolved findings.
 The Windows model-specific pins xgboost/joblib returned no advisory records.
 The scanner does not expand nested requirement includes in this mode; the base ML
 requirements are therefore audited explicitly as a separate input.
