@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     data_root: Path = Path(__file__).resolve().parents[3] / "data"
     mqtt_enabled: bool = False
     database_url: SecretStr | None = None
+    metrics_token: SecretStr | None = None
     embedded_job_worker: bool = True
     iot_workspace_id: UUID | None = None
     iot_allowed_assets: list[str] = []
@@ -22,6 +23,13 @@ class Settings(BaseSettings):
     iot_alert_cooldown_seconds: int = Field(default=10, ge=0, le=300)
     iot_retention_days: int = Field(default=7, ge=1, le=90)
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    @field_validator("metrics_token")
+    @classmethod
+    def validate_metrics_token(cls, value):
+        if value is not None and len(value.get_secret_value()) < 32:
+            raise ValueError("Metrics token requires at least 32 characters")
+        return value
 
     @field_validator("cors_origins")
     @classmethod

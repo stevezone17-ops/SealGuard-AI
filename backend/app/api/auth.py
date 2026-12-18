@@ -2,6 +2,8 @@
 
 import hashlib
 import hmac
+import json
+import logging
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -142,6 +144,11 @@ CurrentUser = Annotated[dict, Depends(current_user)]
 def bounded(request):
     host = request.client.host if request.client else "unknown"
     if not request.app.state.login_budget.take(host):
+        logging.getLogger(__name__).warning(
+            json.dumps(
+                {"event": "authentication_throttled", "request_id": request.state.request_id}
+            )
+        )
         raise HTTPException(429, headers={"Retry-After": "60"})
 
 
