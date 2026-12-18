@@ -10,13 +10,13 @@ from uuid import UUID, uuid4
 
 import httpx
 import psutil
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, text
 
 from app.core.schema import explanations, recommendations
 from app.services.jobs import execute
 
 ROOT = Path(__file__).resolve().parents[3]
-base = "http://127.0.0.1:8220/api/v1"
+base = os.getenv("SEALGUARD_BENCHMARK_API_URL", "http://127.0.0.1:8220/api/v1")
 results = {}
 client = httpx.Client(base_url=base, timeout=30)
 login = {"email": uuid4().hex + "@example.test", "password": "benchmark-only long passphrase"}
@@ -72,7 +72,7 @@ network("/explanations/" + prediction["history_id"], "POST")
 results["first_explanation_http"] = {
     "n": 1,
     "duration_ms": (time.perf_counter() - tick) * 1000,
-    "scope": "cold model load+compute+DB+TCP; not a percentile",
+    "scope": "first explanation HTTP; model may be warm from prediction; not a percentile",
 }
 measure(
     "cached_explanation_http", lambda: network("/explanations/" + prediction["history_id"], "POST")
@@ -93,6 +93,14 @@ def query():
 
 
 measure("scoped_query_sql", query)
+with engine.connect() as conn:
+    results["query_plan"] = conn.scalar(
+        text(
+            "EXPLAIN (ANALYZE, FORMAT JSON) SELECT id FROM recommendations "
+            "WHERE workspace_id=:workspace"
+        ),
+        {"workspace": UUID(workspace)},
+    )
 
 
 def persist():
@@ -116,7 +124,7 @@ def job():
 
 
 measure("report_job_execute_sql", job)
-for concurrency in (1, 2, 4):
+for concurrency in (1, 2, 4, 8):
 
     def request(_):
         tick = time.perf_counter()
@@ -142,9 +150,11 @@ results["scope"] = (
 results["resources"] = {
     "rss_bytes": psutil.Process().memory_info().rss,
     "process_cpu_seconds": sum(psutil.Process().cpu_times()[:2]),
-    "note": "client-process snapshot, not server peak",
+    "note": "process snapshot, not peak; embedded trial includes client and server",
 }
-(ROOT / "data/phase8-acceptance/network-database-benchmark.json").write_text(
+output = ROOT / "data" / os.getenv("SEALGUARD_BENCHMARK_DIRECTORY", "phase8-acceptance")
+output.mkdir(parents=True, exist_ok=True)
+(output / "network-database-benchmark.json").write_text(
     json.dumps(results, indent=2), encoding="utf-8"
 )
 print(json.dumps(results, indent=2))
