@@ -104,6 +104,17 @@ def inspect_bytes(request, payload, identifier):
             explanation = explain(image, mapped, max(card["pixel_threshold"], 1e-8), card["family"])
             result.update(
                 regions=boxes,
+                explanation_metadata={
+                    "method": "patch-distance anomaly map"
+                    if card["family"] == "patchcore"
+                    else "reconstruction-error map",
+                    "model_digest": card["artifact_sha256"],
+                    "image_coordinates": "original image pixels after inverse padding",
+                    "threshold_source": "frozen development threshold",
+                    "artifact_retention": "Request images are not retained in history",
+                    "limitations": "Regions are not validated defect classes or segmentation.",
+                },
+                overlay=png(explanation["overlay"]),
                 heatmap=png(explanation["heatmap"]),
                 mask=png(Image.fromarray(mask)),
                 heatmap_scale={

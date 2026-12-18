@@ -48,7 +48,9 @@ def record(workspace_id, request, user, table, result, digest, asset_id=None):
             .values(workspace_id=workspace_id, kind=kind, asset_id=asset_id)
             .returning(inspections.c.id)
         )
-        compact = {key: value for key, value in result.items() if key not in {"heatmap", "mask"}}
+        compact = {
+            key: value for key, value in result.items() if key not in {"heatmap", "mask", "overlay"}
+        }
         return conn.scalar(
             table.insert()
             .values(
@@ -79,6 +81,7 @@ def inspect_tabular(
         else ("ai4i" if kind == "ai4i" else "ai4i-anomaly")
     )
     result = predict(request, identifier, payload)
+    result["input_values"] = payload.model_dump()
     digest = registry(request).get(identifier, {}).get("artifact_sha256")
     if not digest:
         raise HTTPException(503)

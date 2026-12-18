@@ -2,9 +2,9 @@ name: SealGuard quality gates
 
 on:
   push:
-    branches: [main, feature/phase1-foundation, feature/phase2-data-pipeline, feature/phase3-machine-learning, feature/phase4-visual-inspection, feature/phase5-industrial-iot-digital-twin, feature/phase6-backend-database, feature/phase7-industrial-dashboard]
+    branches: [main, feature/phase1-foundation, feature/phase2-data-pipeline, feature/phase3-machine-learning, feature/phase4-visual-inspection, feature/phase5-industrial-iot-digital-twin, feature/phase6-backend-database, feature/phase7-industrial-dashboard, feature/phase8-explainable-ai-alerts]
   pull_request:
-    branches: [main]
+    branches: [main, feature/phase7-industrial-dashboard]
 
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
         run: |
           SEALGUARD_DATABASE_URL="$SEALGUARD_TEST_DATABASE_URL" python -m alembic upgrade head
           SEALGUARD_DATABASE_URL="$SEALGUARD_TEST_DATABASE_URL" python -m alembic check
-          python -m pytest -q tests/test_database.py tests/test_schema.py tests/test_auth.py tests/test_workspaces.py tests/test_postgres_telemetry.py tests/test_history.py tests/test_jobs.py tests/test_maintenance.py tests/test_asset_overview.py tests/test_fleet.py tests/test_maintenance_workflow.py tests/test_maintenance_migration.py tests/test_thresholds.py tests/test_job_cancellation.py
+          python -m pytest -q tests/test_database.py tests/test_schema.py tests/test_auth.py tests/test_workspaces.py tests/test_postgres_telemetry.py tests/test_history.py tests/test_jobs.py tests/test_maintenance.py tests/test_asset_overview.py tests/test_fleet.py tests/test_maintenance_workflow.py tests/test_maintenance_migration.py tests/test_thresholds.py tests/test_job_cancellation.py tests/test_explanations.py tests/test_diagnostics.py tests/test_priorities.py tests/test_recommendations.py tests/test_independent_evaluation.py tests/test_enhanced_alerts.py tests/test_alert_investigation.py tests/test_recommendation_adapters.py tests/test_acceptance_security.py
       - name: Verify authenticated browser workflow
         working-directory: frontend
         env:
@@ -66,7 +66,7 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npm run build
-          SEALGUARD_DATABASE_URL="$SEALGUARD_TEST_DATABASE_URL" npm run test:e2e -- workspace.spec.ts
+          SEALGUARD_DATABASE_URL="$SEALGUARD_TEST_DATABASE_URL" npm run test:e2e -- workspace.spec.ts intelligence.spec.ts
 
   mqtt:
     runs-on: ubuntu-latest

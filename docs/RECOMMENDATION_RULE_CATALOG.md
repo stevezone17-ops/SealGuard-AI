@@ -1,0 +1,9 @@
+# Recommendation Rule Catalog
+
+Recommendation-v1 uses a scoped persisted diagnostic as immutable evidence. Missing/stale observations suggest connectivity/completeness review; deviations suggest qualified review of sensor accuracy, operating context and inspection history; normal records receive no fault-specific action. No equipment control or physical action is automatic. Inspector permission generates; configure permission reviews/creates orders. Pending/deferred may become accepted/rejected/deferred; terminal reviews cannot be overwritten. Notes, actor and timestamp are append-only. A unique workspace/diagnostic constraint deduplicates generation; a locked recommendation and single transaction prevent duplicate work orders. Existing maintenance permissions and audit entries are preserved.
+
+API regression verifies source deduplication, missing-data recommendation, defer/accept, authorization rejection, approval prerequisite, work-order idempotency and review history. No savings, RUL, real-world diagnosis or physical safety claim is made. Recommendation coverage for visual-only/prediction-only records remains limited until an evaluated adapter is added.
+
+## Evidence adapters
+
+POST recommendations/from-evidence accepts scoped prediction_id, visual_id and/or diagnostic_id. Every source must share a recorded asset and be <=1hour old. Model-only requires supported stored AI4I prediction plus matching versioned explanation and original inputs. Visual-only requires frozen score/threshold and explanation metadata, with no invented images or defect class. Combined results preserve independent source snapshots, conflicts, alternatives and missing physical context; no probability is synthesized. Stale/missing/incompatible sources abstain. Human configure-role acceptance and transactional idempotent work orders remain unchanged. Source-key hashing prevents duplicate generation without overwriting original diagnostic recommendations.

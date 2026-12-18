@@ -1,0 +1,3 @@
+# Explainability architecture
+
+A workspace-scoped API lists model compatibility and cached explanation records. The explanation table has a composite workspace/prediction foreign key and a unique method version per prediction. Historical predictions remain intact. Fixed trusted registry paths and artifact digests remain the model boundary. Binary AI4I XGBoost is the first supported attribution adapter; unsupported models abstain. Bounded synchronous local work is initially used; existing jobs remain unchanged until a measured need for background computation is established. No cross-workspace cache is used.

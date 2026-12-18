@@ -1,0 +1,5 @@
+# Notification Architecture
+
+Select Explainable intelligence in an authenticated workspace. Existing predictions can request supported explanations; older records without stored inputs abstain. Validation global results expose actual signed terms, baseline, raw output and provenance. A native required asset selector generates bounded diagnostic evidence and scoped recommendations. Reviewers with configure permission can accept/reject/defer with notes; acceptance permits a separate idempotent work-order action. No equipment action is automatic. In-app notices are persisted for the generating account/workspace and marked read on opening; no email/SMS exists. Alert priorities preserve original incident evidence. Rendering uses native tables/details and textual alternatives.
+
+Current UI is an initial integration: global distribution/dependence plots and full waterfall rendering remain limited; raw provenance records remain available. Visual inspection retains the existing image/heatmap/mask controls. Human accessibility review remains pending.

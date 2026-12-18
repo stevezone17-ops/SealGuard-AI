@@ -1,0 +1,5 @@
+# Human Approval Workflow
+
+Recommendation-v1 uses a scoped persisted diagnostic as immutable evidence. Missing/stale observations suggest connectivity/completeness review; deviations suggest qualified review of sensor accuracy, operating context and inspection history; normal records receive no fault-specific action. No equipment control or physical action is automatic. Inspector permission generates; configure permission reviews/creates orders. Pending/deferred may become accepted/rejected/deferred; terminal reviews cannot be overwritten. Notes, actor and timestamp are append-only. A unique workspace/diagnostic constraint deduplicates generation; a locked recommendation and single transaction prevent duplicate work orders. Existing maintenance permissions and audit entries are preserved.
+
+API regression verifies source deduplication, missing-data recommendation, defer/accept, authorization rejection, approval prerequisite, work-order idempotency and review history. No savings, RUL, real-world diagnosis or physical safety claim is made. Recommendation coverage for visual-only/prediction-only records remains limited until an evaluated adapter is added.

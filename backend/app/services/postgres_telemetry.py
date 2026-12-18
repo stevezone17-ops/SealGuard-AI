@@ -123,6 +123,24 @@ class PostgresTelemetry:
                             details=evidence,
                         )
                     )
+                # Unique source keys make repeated monitor flushes idempotent.
+                for index, change in enumerate(incident.get("priority_history", [])):
+                    conn.execute(
+                        insert(alert_events)
+                        .values(
+                            workspace_id=self.workspace_id,
+                            alert_id=identifier,
+                            action="escalated",
+                            source_key=f"lifecycle-v1-{index}",
+                            details=change,
+                        )
+                        .on_conflict_do_nothing(constraint="uq_alert_event_source")
+                    )
+                conn.execute(
+                    update(alerts)
+                    .where(alerts.c.id == identifier, alerts.c.workspace_id == self.workspace_id)
+                    .values(evidence=evidence)
+                )
                 if incident["resolved_at"]:
                     changed = conn.scalar(
                         update(alerts)
@@ -131,7 +149,9 @@ class PostgresTelemetry:
                             alerts.c.workspace_id == self.workspace_id,
                             alerts.c.state != "resolved",
                         )
-                        .values(state="resolved", evidence=evidence)
+                        .values(
+                            state="resolved", evidence=evidence, resolved_at=incident["resolved_at"]
+                        )
                         .returning(alerts.c.id)
                     )
                     if changed:

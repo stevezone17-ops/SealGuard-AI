@@ -320,3 +320,75 @@ sa.Index(
     telemetry.c.sensor_id,
     telemetry.c.event_time,
 )
+
+explanations = owned(
+    "explanations",
+    column("prediction_id", sa.Uuid),
+    label("method_version", 40),
+    column("result", JSONB),
+    scoped("prediction_id", "predictions"),
+    sa.UniqueConstraint(
+        "workspace_id", "prediction_id", "method_version", name="uq_explanation_version"
+    ),
+)
+sa.Index("ix_explanations_workspace_time", explanations.c.workspace_id, explanations.c.created_at)
+
+diagnostics = owned(
+    "diagnostics",
+    column("asset_id", sa.Uuid),
+    column("result", JSONB),
+    scoped("asset_id", "assets"),
+)
+sa.Index(
+    "ix_diagnostics_asset_time",
+    diagnostics.c.workspace_id,
+    diagnostics.c.asset_id,
+    diagnostics.c.created_at,
+)
+
+recommendations = owned(
+    "recommendations",
+    column("asset_id", sa.Uuid),
+    column("diagnostic_id", sa.Uuid, nullable=True),
+    column("result", JSONB),
+    column("state", sa.String(24), server_default="pending"),
+    column("work_order_id", sa.Uuid, nullable=True),
+    scoped("asset_id", "assets"),
+    scoped("diagnostic_id", "diagnostics"),
+    scoped("work_order_id", "work_orders"),
+    sa.UniqueConstraint("workspace_id", "diagnostic_id", name="uq_recommendation_source"),
+)
+recommendation_events = owned(
+    "recommendation_events",
+    column("recommendation_id", sa.Uuid),
+    reference("actor_id", "users"),
+    label("action", 24),
+    column("notes", sa.String(4000)),
+    scoped("recommendation_id", "recommendations"),
+)
+
+notifications = owned(
+    "notifications",
+    reference("recipient_id", "users"),
+    column("recommendation_id", sa.Uuid),
+    label("message", 240),
+    column("read", sa.Boolean, server_default=sa.false()),
+    scoped("recommendation_id", "recommendations"),
+    sa.UniqueConstraint(
+        "workspace_id", "recipient_id", "recommendation_id", name="uq_notification_recipient"
+    ),
+)
+
+# Nullable additions preserve pre-existing incident rows.
+alerts.append_column(reference("investigator_id", "users", nullable=True))
+alerts.append_column(column("investigated_at", sa.DateTime(timezone=True), nullable=True))
+alerts.append_column(column("resolved_at", sa.DateTime(timezone=True), nullable=True))
+alert_events.append_column(column("source_key", sa.String(80), nullable=True))
+alert_events.append_constraint(
+    sa.UniqueConstraint("workspace_id", "alert_id", "source_key", name="uq_alert_event_source")
+)
+
+recommendations.append_column(column("source_key", sa.String(64), nullable=True))
+recommendations.append_constraint(
+    sa.UniqueConstraint("workspace_id", "source_key", name="uq_recommendation_evidence")
+)

@@ -34,6 +34,13 @@ async def iot_runtime(app):
     service = app.state.iot
     settings = app.state.settings
     if app.state.database and settings.iot_workspace_id and settings.iot_allowed_assets:
+        from app.services.enhanced_alerts import EnhancedAlerts
+
+        service.alerts = EnhancedAlerts(
+            settings.iot_silence_seconds,
+            settings.iot_recovery_samples,
+            settings.iot_alert_cooldown_seconds,
+        )
         service.repository = PostgresTelemetry(
             app.state.database, settings.iot_workspace_id, frozenset(settings.iot_allowed_assets)
         )

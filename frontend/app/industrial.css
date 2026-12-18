@@ -83,3 +83,5 @@ span.status-badge { color:var(--ink); background:var(--surface-secondary); }
 .account-fields input,.account-fields select,.account-fields textarea { min-width:0; max-width:100%; }
 .dashboard-header { flex-wrap:wrap; }
 .dashboard-header p { max-width:100%; overflow-wrap:anywhere; }
+
+.intelligence-pane>h3{margin-top:2rem;font-size:1.2rem;font-weight:650}.intelligence-pane form{display:grid;gap:1rem;margin-block:1rem;max-width:44rem}.intelligence-pane label{display:grid;gap:.5rem}.intelligence-pane input,.intelligence-pane select,.intelligence-pane textarea,.intelligence-pane button{padding:.65rem;border:1px solid #536474;border-radius:3px;min-height:44px;max-width:100%}.intelligence-pane button{background:#172731;margin:.3rem .3rem .3rem 0}.intelligence-pane button:disabled{opacity:.65}.intelligence-pane details{padding:.75rem;border:1px solid #34434c;margin-block:.75rem}.intelligence-pane pre{font-size:.8rem;line-height:1.5}.intelligence-pane table{width:100%;text-align:left}.intelligence-pane th,.intelligence-pane td{padding:.6rem}.intelligence-pane meter{display:block;max-width:100%}
