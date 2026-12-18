@@ -77,10 +77,7 @@ def generate(
 
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    import pandas as pd
     from ml.explainability.contracts import METHOD_VERSION
-    from ml.explainability.tree import explain
-    from ml.inference.registry import load_model
     from sqlalchemy.dialects.postgresql import insert
 
     cache_version = (
@@ -109,7 +106,19 @@ def generate(
                 "status": "unavailable",
                 "reason": "Missing historical inputs, unsupported model or changed artifact.",
             }
+        if target_class is not None and (
+            (row["artifact_key"] == "ai4i" and target_class != 1)
+            or target_class not in metadata.get("supported_classes", [])
+        ):
+            return {
+                "status": "unsupported",
+                "reason": "Requested class has no validated frozen explanation adapter.",
+            }
         try:
+            import pandas as pd
+            from ml.explainability.tree import explain
+            from ml.inference.registry import load_model
+
             identifier = row["artifact_key"]
             model = load_model(
                 identifier, metadata, root=request.app.state.settings.data_root / "models"
@@ -156,7 +165,13 @@ def generate(
             )
             .on_conflict_do_nothing(constraint="uq_explanation_version")
         )
-        return result
+        return conn.scalar(
+            select(explanations.c.result).where(
+                explanations.c.workspace_id == workspace_id,
+                explanations.c.prediction_id == prediction_id,
+                explanations.c.method_version == cache_version,
+            )
+        )
 
 
 @router.get("/global")

@@ -93,4 +93,6 @@ Phase 7 final acceptance adds dedicated authenticated module/asset pages, server
 
 ## Phase 8 development
 
-Scoped frozen-model explanations, bounded diagnostic evidence, transparent priorities, human-reviewed recommendations and in-app notifications are implemented on the dependent Phase8 branch. See [verification and acceptance gaps](docs/PHASE_8_COMPLETION.md) and [actual measurements](docs/XAI_PERFORMANCE_BENCHMARK.md). Full scientific acceptance and Phase7 human review remain pending. No physical diagnosis or production-readiness claim is made.
+Scoped frozen-model explanations, bounded diagnostic evidence, transparent priorities, human-reviewed recommendations and in-app notifications are implemented on the dependent Phase8 branch. See [verification and acceptance gaps](docs/PHASE_8_COMPLETION.md) and [actual measurements](docs/XAI_PERFORMANCE_BENCHMARK.md). Supported Phase8 research acceptance is documented below; Phase7 human review remains pending. No physical diagnosis or production-readiness claim is made.
+
+Phase8 final acceptance adds frozen independent scenario comparison, audited hysteresis/escalation/investigation, fresh multi-source recommendation adapters, class-specific hydraulic attribution, graphical global explanations, role/concurrency tests and bounded new benchmarks. Negative detection/stability findings and cold-start limits remain explicit. See the [final acceptance appendix](docs/PHASE_8_COMPLETION.md#final-acceptance-four-additional-milestones). PR8/PR9 stay draft pending integration review; no Phase9 work is authorized.

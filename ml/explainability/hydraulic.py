@@ -42,7 +42,7 @@ def explain_hydraulic(identifier, model, frame, metadata, prediction_id, target_
             all_terms.append(terms)
         method = "decision-tree-path-differences"
         space = "class_probability"
-        reference = "Root-node training class frequency; not SHAP or causal effects"
+        reference = "Root-node weighted training class distribution; not SHAP or causal effects"
     else:
         matrix = DMatrix(values)
         booster = model.estimator.get_booster()

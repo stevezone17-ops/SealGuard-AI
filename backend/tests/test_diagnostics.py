@@ -39,3 +39,17 @@ def test_evidence_missing_stale_conflicting_and_correlations():
     assert result["correlations"][0]["pearson"] is None
     assert diagnose(rows, now + timedelta(seconds=20), bounds)["evidence_quality"] == "stale"
     assert diagnose(rows, now, {})["evidence_quality"] == "unsupported_operating_conditions"
+
+
+def test_latest_missing_observation_abstains_without_interpolation():
+    now = datetime.now(UTC)
+    row = {
+        "code": "pressure",
+        "unit": "bar",
+        "value": None,
+        "quality": "missing",
+        "event_time": now,
+    }
+    result = diagnose([row], now, {"pressure": (90, 145)})
+    assert "pressure" in result["missing"]
+    assert "pressure" not in result["abnormal"]

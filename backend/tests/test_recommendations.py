@@ -12,7 +12,9 @@ def test_review_and_idempotent_order_and_isolation(tmp_path):
     url = os.getenv("SEALGUARD_TEST_DATABASE_URL")
     if not url:
         pytest.skip("Requires migrated PostgreSQL")
-    settings = Settings(environment="test", data_root=tmp_path, database_url=url)
+    settings = Settings(
+        environment="test", data_root=tmp_path, database_url=url, embedded_job_worker=False
+    )
     with TestClient(create_app(settings)) as owner, TestClient(create_app(settings)) as other:
         for client in (owner, other):
             credentials = {

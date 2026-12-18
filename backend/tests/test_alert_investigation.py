@@ -15,7 +15,9 @@ def test_investigation_concurrency_authorization_and_restart(tmp_path):
     url = os.getenv("SEALGUARD_TEST_DATABASE_URL")
     if not url:
         pytest.skip("Requires migrated PostgreSQL")
-    settings = Settings(environment="test", data_root=tmp_path, database_url=url)
+    settings = Settings(
+        environment="test", data_root=tmp_path, database_url=url, embedded_job_worker=False
+    )
     identities = []
     with TestClient(create_app(settings)) as owner, TestClient(create_app(settings)) as outsider:
         for client in (owner, outsider):
@@ -47,6 +49,34 @@ def test_investigation_concurrency_authorization_and_restart(tmp_path):
                 .returning(alerts.c.id)
             )
         engine.dispose()
+        from datetime import UTC, datetime
+
+        from app.services.postgres_telemetry import PostgresTelemetry
+
+        writer = PostgresTelemetry(owner.app.state.database, UUID(workspace))
+        incident_id = uuid4().hex
+        incident = {
+            "id": incident_id,
+            "asset_id": "hydraulic-001",
+            "rule": "vibration",
+            "value": 8.0,
+            "event_time": datetime.now(UTC),
+            "resolved_at": None,
+            "priority_history": [
+                {
+                    "previous": "medium",
+                    "updated": "high",
+                    "reason": "Fixture supported escalation",
+                    "timestamp": datetime.now(UTC).isoformat(),
+                    "rule_version": "lifecycle-v1",
+                }
+            ],
+        }
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda _: writer.persist_monitor({}, [incident]), range(4)))
+        incident_events = owner.get(base + f"/alerts/{incident_id}/events").json()["events"]
+        assert sum(row["action"] == "escalated" for row in incident_events) == 1
+        assert sum(row["action"] == "opened" for row in incident_events) == 1
         route = base + f"/alerts/{identifier}/investigation"
         assert (
             outsider.post(route, json={"state": "investigating", "notes": "No access"}).status_code

@@ -26,3 +26,11 @@ Same frozen30scenarios, seeds and matching definitions; no tuning after results.
 |enhanced|34|0|48|0.5862|1.6471|1.1786|20|
 
 Enhanced hysteresis reduces event recall to.4146 and increases mean recovery delay to1.1786s. Sample FP29 versus2 baseline reflects intentional recovery confirmation, not improved diagnostic accuracy. Transient and intermittent excursions remain a limitation. No detection improvement is claimed.
+
+## Sample-level results (separate denominator)
+
+|Engine|TP|FP|FN|TN|Precision|Recall|F1|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|phase5|1003|2|130|12365|0.9980|0.8853|0.9383|
+|phase8_priority|1003|2|130|12365|0.9980|0.8853|0.9383|
+|enhanced|1005|29|128|12338|0.9720|0.8870|0.9275|

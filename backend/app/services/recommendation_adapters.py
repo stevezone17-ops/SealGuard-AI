@@ -24,7 +24,7 @@ def adapt(sources, now):
         if kind == "model":
             explanation = source.get("explanation", {})
             if (
-                result.get("model_id") != "ai4i"
+                result.get("model_id") not in {"ai4i", "hydraulic-valve", "hydraulic-pump-leakage"}
                 or result.get("predicted_class") is None
                 or explanation.get("status") != "supported"
                 or not explanation.get("records")
@@ -43,7 +43,10 @@ def adapt(sources, now):
             reasons.append(
                 "Review prediction and signed attributions; physical causes remain unconfirmed"
             )
-            if result["predicted_class"] == 0:
+            if (
+                result["model_id"] in {"ai4i", "hydraulic-pump-leakage"}
+                and result["predicted_class"] == 0
+            ) or (result["model_id"] == "hydraulic-valve" and result["predicted_class"] == 100):
                 conflicting.append("Model did not predict an elevated class")
         elif kind == "visual":
             if (

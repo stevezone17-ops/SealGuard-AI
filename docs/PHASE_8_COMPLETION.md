@@ -1,6 +1,6 @@
 # Phase 8 implementation and verification
 
-Core workflows implemented; full scientific acceptance remains incomplete. Phase 9 is not ready or started.
+Historical eight-push delivery record follows. The final acceptance appendix below supersedes its outstanding-gap status; Phase 9 remains unapproved.
 
 ## Starting state and dependency
 
@@ -59,8 +59,72 @@ Earlier milestone6 had Ruff line-length findings corrected in later integration/
 
 From D:\SealGuard-AI run `.\scripts\start-dashboard-review.ps1`; existing authorized credentials are read privately from the existing running Docker database if the URL is absent. Existing schema must be migrated: from backend run `.venv/Scripts/python.exe -m alembic upgrade head` with the authorized process URL. Open http://127.0.0.1:3190/account/login and select Explainable intelligence in a workspace. Global development artifacts: from repository root run `backend/.venv/Scripts/python.exe -m ml.explainability.evaluate`. No model training is required.
 
-## Outstanding acceptance and readiness
+## Outstanding acceptance at the original delivery (superseded below)
 
 Full Phase8 acceptance is NOT established. Remaining: independently evaluated combined/leakage/recovery simulator scenarios; event-level baseline/new-alert precision/recall/F1/detection/recovery delay comparison; new escalation/hysteresis/cooldown and investigation/resolution-note workflow; visual-only/model-only recommendation adapters; graphical global distribution/dependence plots beyond tables; hydraulic/class-specific explanation validation; broader role/concurrency/load tests and remaining benchmark categories. Existing tests are not substituted for missing comparative evaluation. Core integration is functional but is not production or physical-diagnosis validation.
 
 Human accessibility under Phase7 remains pending (screen-reader speech, actual zoom/high contrast/native picker). Release/integration readiness is conditional on that review, PR8 dependency, final CI and scientific/functional gaps above. Both PRs stay draft/unmerged. Phase8 PR targets Phase7; retargeting requires explicit approval. Phase9 is not approved. No affiliation with Trelleborg is implied.
+
+
+# Final acceptance: four additional milestones
+
+Starting state: clean feature/phase8-explainable-ai-alerts at52822cbe3dc5588ae65d75f28cfe1dc7b846636e, matching remote. Original eight commits preserved. PR9 remains draft against feature/phase7-industrial-dashboard, dependent on draft PR8. No merge, retarget, new branch, reset, dataset/model retraining or Phase9 work.
+
+|Additional milestone|Verified remote hash|Evidence|
+|---|---|---|
+|1 Independent evaluation|c9680ea351d5a9e5ba1ce4ad22f90fc5723ce489|30frozen simulator scenarios, matching-unit test, measured chart|
+|2 Alert lifecycle|1f91205e763ba41986037ae0c66870b5b730ac39|6alert/PG tests, additive migration/drift check, independent enhanced rerun|
+|3 Adapters and advanced explanations|11c272b384fbd537f33004ce7ccc4eea848e7255|3adapter/PG tests, real hydraulic class evaluation,80attribution perturbations, lint/types|
+|4 Security/performance/final regression|Enclosing report commit; exact full SHA in PR9/delivery|Final checks and CI listed in PR metadata|
+
+Every push was individually compared with ls-remote. The report cannot embed its own content-addressed commit hash; PR9 contains all four full hashes. Some early milestone lint findings and the fresh-database migration issue were corrected by the final verification changes rather than concealed.
+
+## Resolved scientific evaluation gaps
+
+Runner: backend/app/evaluation/independent.py. Frozen original Alerts source is checked into evaluation/frozen_alerts.py with a recorded SHA256, preserving Phase5 logic independently of later implementation. Development seed42; evaluation seeds8101/9209,15conditions each,90seconds/condition, noise.65or3, onset15/recovery65or persistent communication loss. Conditions cover normal, pressure, temperature, flow via pump-degradation, leakage, vibration, combined, communication loss/recovery, missing, stale, conflicting, noise, transient and unsupported settings. Simulator labels/configuration remain outside engine inputs. Evaluation was rerun unchanged after lifecycle implementation, without tuning to its outcomes.
+
+Event matching is frozen: contiguous observed reference-band episodes, silence>=8seconds, activation within the episode; quiet scenario/rule is one negative opportunity. Sample matching is reported separately. Baseline/priority-only: TP35 FP0 FN47 TN122, precision1.0/recall.4268/F1.5983. Enhanced: TP34 FP0 FN48 TN122, precision1.0/recall.4146/F1.5862;20escalations. Enhanced mean detection1.6471s/recovery1.1786s versus baseline1.6571s/.0690s. No improvement is claimed. Hysteresis increases sample-level FP during confirmation, and short/transient episodes remain missed. Both event/sample confusion matrices, false-alarm/missed/duplicate rates, configurations, state/hypothesis/alternative coverage and negative results are in the evaluation reports. Raw JSON is ignored data/phase8-acceptance. Measured F1 chart is in docs/assets/phase8-acceptance.
+
+Diagnostic snapshot cadence45/75/89uses odd ticks and under-samples the simulator's even-tick missing-pressure events; this evaluation limitation is explicitly retained, not hidden by changing evaluation times after results. Latest missing-value abstention is separately regression-tested. Flow condition also affects vibration under the original simulator, so it is not an isolated physical flow trial. Simulated symptom evaluation does not establish real fault-cause accuracy.
+
+## Alert lifecycle and investigations
+
+PostgreSQL mapped ingestion now uses EnhancedAlerts; research/default Alerts and the frozen baseline are unchanged. Three-observation activation, inward5%recovery band, confirmation counts, advancing fresh communication recovery and duplicate identity handling are explicit. Configurable SEALGUARD_IOT_ALERT_COOLDOWN_SECONDS (0-300,default10) groups unchanged repeated evidence without suppressing important incidents. Escalation uses magnitude, sustained10seconds, repeated observations and fresh supporting sensors; unknown asset criticality is not invented. No automatic priority de-escalation is claimed except informational resolved state. Audit entries record previous/new priority, rule version, reasons, measurements and timestamps; unique source keys make repeated flushes idempotent.
+
+Operate permission supports investigation, validated eligible investigator assignment, required investigation/resolution notes, evidence references, timestamps and append-only activity. Manual resolution requires investigation; resolved records cannot reopen. Row locks serialize acknowledgement and transitions. A concurrent resolution test yields200/409 and no duplicate event; history survives application restart. Nullable additive schema preserves old records. Frontend exposes original evidence, state, activity, related asset/diagnostic histories, recommendations and order references. Current priority refreshes after resolution.
+
+## Recommendation and explanation completeness
+
+Fresh (<=1hour), commonly asset-associated model/visual/diagnostic sources may be reviewed independently or together. Model adapter accepts validated AI4I/valve/pump-leakage stored outputs with matching versioned explanation and original input contract. Missing/stale/incompatible evidence abstains. Visual adapter uses stored score, frozen threshold and localization provenance; no missing image or defect category is invented. Combined recommendations retain separate source snapshots, conflicts, missing information, alternatives and limitations; no fabricated failure probability is synthesized. Original diagnostic-only records are not overwritten. Scoped source keys deduplicate generation; configure-role acceptance and locked transactional work-order creation remain required.
+
+Actual global values now support beeswarm-style signed distributions, mean-absolute bars, feature-value dependence scatter and individual waterfall, with tables/text alternatives. AI4I is binary class1; unsupported class requests return explicit unsupported state. Hydraulic valve73/80/90/100 uses exact tree-path class-probability differences (NOT SHAP), with weighted training root distribution as reference. Hydraulic pump-leakage0/1/2 uses native multiclass TreeSHAP raw margins. Each class's dimensions, frozen preprocessing/order, repeatability and additivity were verified on8validation observations. Cooler remains withheld because100was absent in training; accumulator remains withheld for poor frozen performance; LOF lacks this class-attribution adapter. No retraining occurred.
+
+Expanded AI4I stability:16validation observations x5bounded feature perturbations=80comparisons; maximum attribution change1.74113, margin change1.80365, minimum absolute-attribution rank Spearman.66061, maximum additivity error1.90735e-6, class changes0. These results show local attribution sensitivity even without class changes, not general robustness. Exact perturbations/model digests/class durations are in EXPLANATION_EVALUATION.md. Source runner: ml/explainability/acceptance_evaluate.py.
+
+## Security, concurrency and data preservation
+
+Actual direct API matrix covers owner/admin/engineer/operator/viewer plus outsider. Readable scoped histories include predictions, inspections, global/local explanations, diagnostics, alerts/activity, recommendations, jobs and orders. Inspect mutations allow owner/admin/engineer; configure review/order actions deny operator/viewer; operate investigation allows operator and denies viewer. Notification contents/read state are recipient-scoped even for another engineer in the same workspace. Separate owned-workspace identifier substitutions are rejected, not merely hidden in UI. Authorized inspector job enqueue/cancel is verified without consuming existing user jobs.
+
+Bounded concurrent tests cover cached and real uncached explanation requests, diagnostic generation, recommendation generation/review, order creation, notice read and acknowledgement/resolution. Source generation converges to one recommendation; approval returns200/409;8order retries converge to one order; duplicate acknowledgement stays one event. Four actual uncached explanation requests return the same persisted envelope, with one cache row. Diagnostic requests deliberately append separate timestamped snapshots rather than pretending they are idempotent. Escalation flushes use unique source keys, while ingestion remains a serialized single-worker path; multi-worker equipment monitoring is not certified.
+
+Fresh-database rehearsal exposed an old dynamic migration importing today's recommendation metadata and creating source_key too early. The initial recommendation migration is now frozen/static. An isolated legacy-data upgrade to head plus Alembic check passed; existing application records were not reset. Test-created databases are the only disposable databases involved. Later safe downgrade refuses lossy removal of alternate-source recommendations.
+
+## Actual performance and software verification
+
+New performance categories are measured in XAI_PERFORMANCE_BENCHMARK.md: frozen AI4I inference/TreeSHAP, hydraulic class attribution, genuine PatchCore scoring and overlay mapping; scoped PostgreSQL query/commit; network-inclusive cached explanation/diagnostic/recommendation API; report-job execute duration; concurrency1/2/4 throughput/latency/errors; process CPU time/RSS; warmed browser global and chart action timing. Computation/SQL/ASGI/TCP/browser scopes are separated. Twenty-sample timings and24request loads do not claim p99; browser n1/n5 reports no percentile. CPU/RSS are measured process scopes, not continuous server peak. All use bounded synthetic records except timing on a genuine licensed training image, never held-out optimization.
+
+Local full Python regression passed96tests before the final added real-concurrency/missing-observation regressions; those passed separately. Final full local run:97passed/5broker skips; the subsequently added latest-missing diagnostic regression also passed (2diagnostic tests). Final CI collects the complete source. Five Mosquitto tests passed in34.15seconds, separately from the five documented broker skips in combined pytest. Frontend17units passed. Desktop/mobile real-model, global-chart, recommendation and investigation workflows passed;14research browser checks passed. Additional final workspace/auth checks and CI results are recorded in PR metadata. Ruff/formatting, ESLint, TypeScript and production build are required final gates.
+
+Initial parallel browser/lint runs exhausted local memory; a cold optional scientific-library import exceeded the existing15second proxy deadline under that load. The deadline was not disabled: the failure is retained as a deployment/cold-start limitation. Remaining checks were serialized, and warmed browser timing uses a separate fixture workspace. Hydration gating now prevents premature native form submission before handlers attach. Full-page screenshots in assets/phase8-acceptance were captured from actual synthetic-fixture workflows and visually inspected; no private data or licensed raw image is committed.
+
+## Readiness and remaining limits
+
+The four additional milestones resolve the requested implementation gaps within the supported research architecture. Unsupported model/classes, non-causal interpretation, synthetic scenario sensitivity, low frozen vision IoU, snapshot cadence, no actual physical diagnosis/safety assessment/RUL/savings, no paid notification delivery and local-only performance remain explicit scientific limits. No claim of production deployment or real industrial diagnostic accuracy is made. Compact SVG labels on mobile require the accessible tables or zoom; human usability is not inferred from Axe.
+
+Phase8 software acceptance depends on final green CI and documented supported-scope tests. Overall integration/release readiness remains blocked by the postponed Phase7 human accessibility review and PR8 dependency. PR8/PR9 remain draft/unmerged; PR9 still targets Phase7. Phase9 may only be considered after those dependencies, owner review and explicit approval; it has not begun.
+
+Final verification update: full local suite97passed/5broker skips; latest-missing regression separately2passed; real uncached attribution concurrency1passed; all-role/adapters/lifecycle targeted set4passed; actual Mosquitto5passed; frontend17units; research14browser checks; workspace2; warmed real-model/global/investigation2. Concurrent escalation persistence also passed with exactly one opened and one escalation event across four flushes. All raw final logs use acceptance-* under ignored data. Final auth and CI status are in PR9 metadata.
+
+Final browser completion: authentication6passed separately from workspace2, avoiding combined-window rate-limit distortion. The intelligence UI now exposes class selection from stored model probability keys (AI4I restricted to its validated class1adapter) and labels output/reference spaces explicitly. New tiny hydraulic software fixtures exercise tree/multiclass output dimensions in CI without downloading or retraining frozen artifacts.
+
+All existing browser specs were exercised in separate bounded runs: research14, auth6, workspace2, new intelligence2 (plus delivery refresh2), and actual MQTT-to-browser1desktop pass/1intentional mobile skip (synchronized desktop benchmark only). The five broker integration skips in combined Python were separately resolved by5actual Mosquitto passes. No unsupported scientific outputs were fabricated for CI; missing local artifacts are explicit skips while small labeled software fixtures cover hydraulic numerical adapters.
