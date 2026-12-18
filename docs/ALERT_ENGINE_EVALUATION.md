@@ -1,7 +1,16 @@
-# Alert Engine Evaluation
+# Independent synthetic evaluation
 
-Phase 8 extends frozen benchmark inference with raw-margin TreeSHAP, scoped explanation persistence, original-coordinate anomaly maps, timestamped diagnostic evidence, transparent priorities and human-reviewed recommendations. New histories retain provenance without pretending old inputs or images exist. See PHASE_8_COMPLETION.md for exact test evidence and remaining acceptance gaps.
+30 scenarios: 15 conditions x seeds8101/9209, distinct from development42. Rules and existing simulator were frozen at 52822cb before running. Source runner: backend/app/evaluation/independent.py. No model retraining or threshold tuning. Raw JSON is ignored data/phase8-acceptance/independent-evaluation.json.
 
-Explanations are not causation; correlation is not diagnosis; anomaly scores are not calibrated probabilities; critical priority is not certified safety risk. No seal degradation, RUL, savings, real-equipment validation, paid LLM, email/SMS or equipment control is claimed. metal_nut remains the licensed visual benchmark with poor frozen mask IoU. Unsupported architectures abstain. Global explanation uses 64 validation rows and embedded training cover, never held-out tuning.
+Contiguous raw reference-band exceedance episodes; silence >=8s after fresh contact. Activation must occur within episode. No grace-window tuning. Quiet scenario/rule is one negative event opportunity. Transient misses remain FN. Sample state matching is separate.
 
-Human review of recommendations is explicit; configure permission and accepted state are required for idempotent transactional work orders. Review evidence timestamp, alternatives and missing measurements before approval. In-app notifications are recipient/workspace scoped. Human accessibility remains pending under Phase 7.
+|Engine|TP|FP|FN|TN opportunities|Precision|Recall|F1|Mean detection s|Mean recovery s|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|phase5|35|0|47|122|1.0000|0.4268|0.5983|1.6571|0.0690|
+|phase8_priority|35|0|47|122|1.0000|0.4268|0.5983|1.6571|0.0690|
+
+Both versions have identical incident generation, as expected: priority changes do not improve detection. Event recall .4268 exposes misses including short pressure excursions/transients; do not hide these by redefining matching. Zero event FP is not zero sample FP (sample counts TP1003 FP2 FN130 TN12365). Duplicate rate0; missed-event rate.5732; no escalation in either original implementation. Quiet opportunity denominator is scenario/rule, not elapsed samples. No real industrial diagnostic accuracy or physical cause identification is established.
+
+Diagnostic snapshots at45/75/89seconds record symptom lists, hypothesis counts, alternatives, missing/stale and unsupported states. These are descriptive evidence checks, not calibrated diagnoses. Unsupported operating conditions abstain; simulated leakage can remain within reference limits and is not guaranteed detected. Communication recovery is measured from observed silence episodes; missing values do not create measurement alerts.
+
+![Measured F1](assets/phase8-acceptance/independent-alert-f1.png)

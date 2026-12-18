@@ -1,5 +1,16 @@
-# Diagnostic Evaluation
+# Independent synthetic evaluation
 
-Diagnostic-v1 inspects at most 1,000 recorded observations from 300 seconds. It uses exact timestamps, observed quality, expected units and a ten-second freshness bound. No interpolation or simulator ground truth enters computation. Latest recorded workspace bounds govern comparisons; absent bounds cause abstention. Mean, population standard deviation, elapsed-time rate, trend and observed threshold span are descriptive. Exact-time pressure/flow Pearson correlation requires three pairs and nonzero variance; otherwise unavailable. Missing, stale, limited, conflicting, sufficient and unsupported operating conditions are separate states. A pressure deviation with normal flow is conflicting evidence, not a confirmed leakage diagnosis. Earlier-half mean is a within-window reference, not an established healthy baseline. API histories are workspace/asset scoped and bounded.
+30 scenarios: 15 conditions x seeds8101/9209, distinct from development42. Rules and existing simulator were frozen at 52822cb before running. Source runner: backend/app/evaluation/independent.py. No model retraining or threshold tuning. Raw JSON is ignored data/phase8-acceptance/independent-evaluation.json.
 
-Tests cover empty, normal, pressure disagreement, stale and absent configuration. Broader held-out simulator scenario evaluation remains pending; no diagnostic precision or real-equipment validation is claimed. Threshold span does not imply continuous observation across unobserved gaps.
+Contiguous raw reference-band exceedance episodes; silence >=8s after fresh contact. Activation must occur within episode. No grace-window tuning. Quiet scenario/rule is one negative event opportunity. Transient misses remain FN. Sample state matching is separate.
+
+|Engine|TP|FP|FN|TN opportunities|Precision|Recall|F1|Mean detection s|Mean recovery s|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|phase5|35|0|47|122|1.0000|0.4268|0.5983|1.6571|0.0690|
+|phase8_priority|35|0|47|122|1.0000|0.4268|0.5983|1.6571|0.0690|
+
+Both versions have identical incident generation, as expected: priority changes do not improve detection. Event recall .4268 exposes misses including short pressure excursions/transients; do not hide these by redefining matching. Zero event FP is not zero sample FP (sample counts TP1003 FP2 FN130 TN12365). Duplicate rate0; missed-event rate.5732; no escalation in either original implementation. Quiet opportunity denominator is scenario/rule, not elapsed samples. No real industrial diagnostic accuracy or physical cause identification is established.
+
+Diagnostic snapshots at45/75/89seconds record symptom lists, hypothesis counts, alternatives, missing/stale and unsupported states. These are descriptive evidence checks, not calibrated diagnoses. Unsupported operating conditions abstain; simulated leakage can remain within reference limits and is not guaranteed detected. Communication recovery is measured from observed silence episodes; missing values do not create measurement alerts.
+
+![Measured F1](assets/phase8-acceptance/independent-alert-f1.png)
