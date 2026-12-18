@@ -11,14 +11,24 @@ LIMITATIONS = [
 
 
 def compatibility(identifier, metadata):
-    supported = identifier == "ai4i" and metadata.get("family") == "xgboost"
+    supported = (
+        identifier in {"ai4i", "hydraulic-pump-leakage"} and metadata.get("family") == "xgboost"
+    ) or (identifier == "hydraulic-valve" and metadata.get("family") == "tree")
     return {
         "model_id": identifier,
         "model_version": metadata.get("version"),
         "status": "supported" if supported else "unsupported",
-        "method": "xgboost-treeshap" if supported else None,
-        "output_space": "raw_margin" if supported else None,
-        "reason": "Binary AI4I XGBoost only; other architectures require a validated adapter.",
+        "method": (
+            "decision-tree-path-differences"
+            if identifier == "hydraulic-valve"
+            else "xgboost-treeshap"
+        )
+        if supported
+        else None,
+        "output_space": ("class_probability" if identifier == "hydraulic-valve" else "raw_margin")
+        if supported
+        else None,
+        "reason": "Frozen targets/classes only; cooler and accumulator remain withheld.",
         "method_version": METHOD_VERSION,
     }
 

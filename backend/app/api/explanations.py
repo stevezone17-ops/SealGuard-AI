@@ -64,10 +64,16 @@ def scoped_prediction(conn, workspace_id, prediction_id):
 
 
 @router.post("/{prediction_id}", dependencies=[Depends(mutation)])
-def generate(workspace_id: UUID, prediction_id: UUID, request: Request, user: CurrentUser):
+def generate(
+    workspace_id: UUID,
+    prediction_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    target_class: int | None = None,
+):
     import sys
 
-    from app.api.predictions import ROOT, Measurements, registry
+    from app.api.predictions import ROOT, Cycle, Measurements, registry
 
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
@@ -77,6 +83,9 @@ def generate(workspace_id: UUID, prediction_id: UUID, request: Request, user: Cu
     from ml.inference.registry import load_model
     from sqlalchemy.dialects.postgresql import insert
 
+    cache_version = (
+        METHOD_VERSION if target_class is None else f"{METHOD_VERSION}-class-{target_class}"
+    )
     with database(request).engine.begin() as conn:
         grant(conn, workspace_id, user["id"], "inspect")
         row = scoped_prediction(conn, workspace_id, prediction_id)
@@ -84,7 +93,7 @@ def generate(workspace_id: UUID, prediction_id: UUID, request: Request, user: Cu
             select(explanations.c.result).where(
                 explanations.c.workspace_id == workspace_id,
                 explanations.c.prediction_id == prediction_id,
-                explanations.c.method_version == METHOD_VERSION,
+                explanations.c.method_version == cache_version,
             )
         ).scalar_one_or_none()
         if cached is not None:
@@ -92,7 +101,7 @@ def generate(workspace_id: UUID, prediction_id: UUID, request: Request, user: Cu
         metadata = registry(request).get(row["artifact_key"], {})
         inputs = row["result"].get("input_values")
         if (
-            row["artifact_key"] != "ai4i"
+            row["artifact_key"] not in {"ai4i", "hydraulic-valve", "hydraulic-pump-leakage"}
             or not inputs
             or metadata.get("artifact_sha256") != row["digest"]
         ):
@@ -101,12 +110,40 @@ def generate(workspace_id: UUID, prediction_id: UUID, request: Request, user: Cu
                 "reason": "Missing historical inputs, unsupported model or changed artifact.",
             }
         try:
-            validated = Measurements.model_validate(inputs)
+            identifier = row["artifact_key"]
             model = load_model(
-                "ai4i", metadata, root=request.app.state.settings.data_root / "models"
+                identifier, metadata, root=request.app.state.settings.data_root / "models"
             )
-            frame = pd.DataFrame([list(validated.model_dump().values())], columns=model.features)
-            result = explain(model, frame, metadata, prediction_id)
+            if identifier == "ai4i":
+                validated = Measurements.model_validate(inputs)
+                if target_class not in (None, 1):
+                    raise ValueError("Only class1 raw-margin adapter supported")
+                frame = pd.DataFrame(
+                    [list(validated.model_dump().values())], columns=model.features
+                )
+                result = explain(model, frame, metadata, prediction_id)
+            else:
+                from ml.explainability.hydraulic import explain_hydraulic
+
+                validated = Cycle.model_validate(inputs)
+                from app.api.predictions import samples
+
+                if validated.cycle_id not in samples(request):
+                    raise ValueError("Only permitted development cycles")
+                frame = pd.read_csv(
+                    request.app.state.settings.data_root
+                    / "processed/hydraulic/validation-features.csv",
+                    index_col=0,
+                ).loc[[validated.cycle_id], model.features]
+                selected = (
+                    target_class
+                    if target_class is not None
+                    else row["result"].get("predicted_class")
+                )
+                result = explain_hydraulic(
+                    identifier, model, frame, metadata, prediction_id, selected
+                )
+
         except (ValueError, OSError, KeyError, ImportError):
             raise HTTPException(503, "Explanation unavailable") from None
         conn.execute(
@@ -114,7 +151,7 @@ def generate(workspace_id: UUID, prediction_id: UUID, request: Request, user: Cu
             .values(
                 workspace_id=workspace_id,
                 prediction_id=prediction_id,
-                method_version=METHOD_VERSION,
+                method_version=cache_version,
                 result=result,
             )
             .on_conflict_do_nothing(constraint="uq_explanation_version")

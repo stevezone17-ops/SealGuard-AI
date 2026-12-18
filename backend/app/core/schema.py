@@ -349,7 +349,7 @@ sa.Index(
 recommendations = owned(
     "recommendations",
     column("asset_id", sa.Uuid),
-    column("diagnostic_id", sa.Uuid),
+    column("diagnostic_id", sa.Uuid, nullable=True),
     column("result", JSONB),
     column("state", sa.String(24), server_default="pending"),
     column("work_order_id", sa.Uuid, nullable=True),
@@ -386,4 +386,9 @@ alerts.append_column(column("resolved_at", sa.DateTime(timezone=True), nullable=
 alert_events.append_column(column("source_key", sa.String(80), nullable=True))
 alert_events.append_constraint(
     sa.UniqueConstraint("workspace_id", "alert_id", "source_key", name="uq_alert_event_source")
+)
+
+recommendations.append_column(column("source_key", sa.String(64), nullable=True))
+recommendations.append_constraint(
+    sa.UniqueConstraint("workspace_id", "source_key", name="uq_recommendation_evidence")
 )

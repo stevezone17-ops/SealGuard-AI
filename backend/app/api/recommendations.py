@@ -264,3 +264,113 @@ def mark_read(workspace_id: UUID, notification_id: UUID, request: Request, user:
         if found is None:
             raise HTTPException(404)
         return {"read": True}
+
+
+class EvidenceRequest(BaseModel):
+    prediction_id: UUID | None = None
+    visual_id: UUID | None = None
+    diagnostic_id: UUID | None = None
+
+
+@router.post("/from-evidence", dependencies=[Depends(mutation)])
+def from_evidence(
+    workspace_id: UUID, request: Request, user: CurrentUser, payload: EvidenceRequest
+):
+    import hashlib
+    import json
+    from datetime import UTC, datetime
+
+    from app.core.schema import explanations, inspections, predictions, visual
+    from app.services.recommendation_adapters import adapt
+
+    with database(request).engine.begin() as conn:
+        grant(conn, workspace_id, user["id"], "inspect")
+        sources = []
+        for identifier, table, kind in [
+            (payload.prediction_id, predictions, "model"),
+            (payload.visual_id, visual, "visual"),
+            (payload.diagnostic_id, diagnostics, "diagnostic"),
+        ]:
+            if identifier is None:
+                continue
+            if kind == "diagnostic":
+                query = select(table)
+            else:
+                query = select(table, inspections.c.asset_id).join(
+                    inspections,
+                    (inspections.c.id == table.c.inspection_id)
+                    & (inspections.c.workspace_id == table.c.workspace_id),
+                )
+            source = (
+                conn.execute(
+                    query.where(table.c.workspace_id == workspace_id, table.c.id == identifier)
+                )
+                .mappings()
+                .first()
+            )
+            if source is None:
+                raise HTTPException(404)
+            source = {**dict(source), "kind": kind}
+            if kind == "model":
+                source["explanation"] = (
+                    conn.scalar(
+                        select(explanations.c.result)
+                        .where(
+                            explanations.c.workspace_id == workspace_id,
+                            explanations.c.prediction_id == identifier,
+                        )
+                        .order_by(explanations.c.created_at.desc())
+                        .limit(1)
+                    )
+                    or {}
+                )
+            sources.append(source)
+        result = adapt(sources, datetime.now(UTC))
+        if result["status"] != "supported":
+            return result
+        key = hashlib.sha256(
+            json.dumps(payload.model_dump(mode="json"), sort_keys=True).encode()
+        ).hexdigest()
+        conn.execute(
+            insert(recommendations)
+            .values(
+                workspace_id=workspace_id,
+                asset_id=sources[0]["asset_id"],
+                diagnostic_id=None,
+                source_key=key,
+                result=result,
+            )
+            .on_conflict_do_nothing()
+        )
+        saved = (
+            conn.execute(
+                select(recommendations).where(
+                    recommendations.c.workspace_id == workspace_id,
+                    recommendations.c.source_key == key,
+                )
+            )
+            .mappings()
+            .first()
+        )
+        if saved is None and payload.diagnostic_id:
+            saved = (
+                conn.execute(
+                    select(recommendations).where(
+                        recommendations.c.workspace_id == workspace_id,
+                        recommendations.c.diagnostic_id == payload.diagnostic_id,
+                    )
+                )
+                .mappings()
+                .first()
+            )
+        conn.execute(
+            insert(notifications)
+            .values(
+                workspace_id=workspace_id,
+                recipient_id=user["id"],
+                recommendation_id=saved["id"],
+                message="Evidence recommendation awaits human review",
+            )
+            .on_conflict_do_nothing(constraint="uq_notification_recipient")
+        )
+        return dict(saved)
