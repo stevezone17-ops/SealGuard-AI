@@ -20,6 +20,11 @@ def prioritize(alert):
         deviation = max(bounds[0] - value, value - bounds[1], 0) / (bounds[1] - bounds[0])
         category = "critical" if deviation >= 1 else "high" if deviation >= 0.5 else "medium"
         reasons = [f"Deviation is {deviation:.3f} times the research reference-band width"]
+    recorded = evidence.get("priority")
+    levels = {"informational": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
+    if alert["state"] != "resolved" and recorded in levels and levels[recorded] > levels[category]:
+        category = recorded
+        reasons.append("Persisted lifecycle escalation; inspect priority history")
     return {
         "priority": category,
         "rule_version": "priority-v1",

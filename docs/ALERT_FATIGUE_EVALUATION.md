@@ -14,3 +14,15 @@ Both versions have identical incident generation, as expected: priority changes 
 Diagnostic snapshots at45/75/89seconds record symptom lists, hypothesis counts, alternatives, missing/stale and unsupported states. These are descriptive evidence checks, not calibrated diagnoses. Unsupported operating conditions abstain; simulated leakage can remain within reference limits and is not guaranteed detected. Communication recovery is measured from observed silence episodes; missing values do not create measurement alerts.
 
 ![Measured F1](assets/phase8-acceptance/independent-alert-f1.png)
+
+## Enhanced lifecycle independent rerun
+
+Same frozen30scenarios, seeds and matching definitions; no tuning after results.
+
+|Engine|TP|FP|FN|Event F1|Mean detection s|Mean recovery s|Escalations|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|phase5|35|0|47|0.5983|1.6571|0.0690|0|
+|phase8_priority|35|0|47|0.5983|1.6571|0.0690|0|
+|enhanced|34|0|48|0.5862|1.6471|1.1786|20|
+
+Enhanced hysteresis reduces event recall to.4146 and increases mean recovery delay to1.1786s. Sample FP29 versus2 baseline reflects intentional recovery confirmation, not improved diagnostic accuracy. Transient and intermittent excursions remain a limitation. No detection improvement is claimed.

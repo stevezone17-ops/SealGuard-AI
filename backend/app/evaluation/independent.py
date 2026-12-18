@@ -247,7 +247,11 @@ def run(enhanced_factory=None):
         "seeds": [8101, 9209],
         "development_seed": 42,
         "scenario_count": len(results),
-        "event_definition": "Contiguous raw reference-band exceedance episodes; silence >=8s after fresh contact. Activation must occur within episode. No grace-window tuning. Quiet scenario/rule is one negative event opportunity. Transient misses remain FN. Sample state matching is separate.",
+        "event_definition": (
+            "Contiguous raw-band episodes; silence >=8s after fresh contact. "
+            "Activation must occur within episode; no grace tuning. "
+            "Quiet scenario/rule is one negative opportunity; sample matching separate."
+        ),
         "limitations": [
             "Synthetic simulator symptoms, not confirmed physical fault accuracy",
             "Stale measurements can produce baseline measurement alerts; reported, not hidden",

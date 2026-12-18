@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
+from pydantic import BaseModel, Field
 from sqlalchemy import select, update
 
 from app.api.assets import get_asset
@@ -274,3 +275,65 @@ def intelligent_alerts(workspace_id: UUID, request: Request, user: CurrentUser):
             for row in history(request, user, workspace_id, alerts, 100)
         ]
     }
+
+
+class InvestigationUpdate(BaseModel):
+    state: Literal["investigating", "resolved"]
+    notes: str = Field(min_length=1, max_length=4000)
+    investigator_id: UUID | None = None
+    evidence_reference: str = Field(default="", max_length=240)
+
+
+@router.post("/alerts/{alert_id}/investigation", dependencies=[Depends(mutation)])
+def investigate(
+    workspace_id: UUID,
+    alert_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    payload: InvestigationUpdate,
+):
+    with database(request).engine.begin() as conn:
+        grant(conn, workspace_id, user["id"], "operate")
+        current = (
+            conn.execute(
+                select(alerts)
+                .where(alerts.c.workspace_id == workspace_id, alerts.c.id == alert_id)
+                .with_for_update()
+            )
+            .mappings()
+            .first()
+        )
+        if current is None:
+            raise HTTPException(404)
+        if current["state"] == "resolved":
+            raise HTTPException(409, "Resolved incidents cannot be reopened")
+        if payload.state == "resolved" and current["state"] != "investigating":
+            raise HTTPException(409, "Investigate before manual resolution")
+        if not payload.notes.strip():
+            raise HTTPException(422, "Investigation or resolution notes are required")
+        assignee = payload.investigator_id or user["id"]
+        valid_assignee(conn, workspace_id, assignee)
+        now = datetime.now(UTC)
+        values = {"state": payload.state, "investigator_id": assignee}
+        values["investigated_at" if payload.state == "investigating" else "resolved_at"] = now
+        conn.execute(
+            update(alerts)
+            .where(alerts.c.workspace_id == workspace_id, alerts.c.id == alert_id)
+            .values(**values)
+        )
+        conn.execute(
+            alert_events.insert().values(
+                workspace_id=workspace_id,
+                alert_id=alert_id,
+                action=payload.state,
+                details={
+                    "actor": str(user["id"]),
+                    "investigator": str(assignee),
+                    "notes": payload.notes,
+                    "evidence_reference": payload.evidence_reference,
+                    "timestamp": now.isoformat(),
+                    "previous_state": current["state"],
+                },
+            )
+        )
+        return {"state": payload.state}

@@ -378,3 +378,12 @@ notifications = owned(
         "workspace_id", "recipient_id", "recommendation_id", name="uq_notification_recipient"
     ),
 )
+
+# Nullable additions preserve pre-existing incident rows.
+alerts.append_column(reference("investigator_id", "users", nullable=True))
+alerts.append_column(column("investigated_at", sa.DateTime(timezone=True), nullable=True))
+alerts.append_column(column("resolved_at", sa.DateTime(timezone=True), nullable=True))
+alert_events.append_column(column("source_key", sa.String(80), nullable=True))
+alert_events.append_constraint(
+    sa.UniqueConstraint("workspace_id", "alert_id", "source_key", name="uq_alert_event_source")
+)
