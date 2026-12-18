@@ -14,6 +14,13 @@ Combined backend/ML regression including new property and database failure tests
 114 passed, 6 broker-dependent skips, 235.52 seconds. Forty generated examples
 exercise each telemetry invariant within the single property test invocation.
 
-API timeout, broker interruption, worker interruption and browser partial-network
-cases require final regression evidence. A closed-port database probe is not a
-real database restart experiment. No user containers were interrupted.
+Final broker/security run:7 passed with no skips in19.59 seconds. Three isolated
+broker interruption cycles recovered in640/594/625 ms, with offline durations
+1015/1015/1031 ms. A prior Docker Desktop port-release error is preserved in the
+failed trial log; only that explicit infrastructure error permits up to3 bounded
+start attempts. The successful trial used one attempt per cycle.
+
+Worker lease-recovery tests are included in the full regression. Browser503
+partial-service recovery passed desktop/mobile. A closed-port database probe is
+not a real database restart experiment; host power loss and long-term resource
+pressure remain untested. No user containers were interrupted.

@@ -15,6 +15,7 @@ Severity below is engineering triage; scanner identifiers retain their own ratin
 | SG9-08 | Medium | Cold scientific imports can exceed 15s proxy deadline under memory pressure | Open; bounded cold-start experiments and transparent failure handling |
 | SG9-09 | High | Torch 2.8.0: nine advisory records | Upgraded Torch2.13.0/torchvision0.28.0; manifest re-audit zero known advisories; frozen sample score/field exact and six targeted tests passed |
 
-Full resolved transitive Python inventory and per-assert static triage remain open. No clean
+Full dependency graph/signed provenance and per-assert static triage remain open;
+a flat installed Python inventory was generated without local paths. No clean
 security assessment is implied. Human accessibility remains deferred; PRs 8 and 9
 remain draft and unmerged. Public deployment is blocked pending unresolved risks.

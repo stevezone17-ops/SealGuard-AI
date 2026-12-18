@@ -154,6 +154,28 @@ def test_mqtt_backend_ingests_redelivery_once(tmp_path):
 def test_reconnect_and_subscription_restoration(tmp_path):
     compose = Path(__file__).resolve().parents[2] / "simulation" / "compose.yml"
     docker = ["docker", "compose", "-f", str(compose)]
+    project = os.getenv("SEALGUARD_TEST_MQTT_PROJECT")
+    if project:
+        if project != "sealguard-phase9-security":
+            pytest.fail("Only the isolated Phase9 project override is permitted")
+        docker += ["-p", project]
+
+    def start_broker():
+        # Docker Desktop can briefly retain its host port after an abrupt stop.
+        # Retry only that explicit infrastructure error, never application failures.
+        for attempt in range(3):
+            result = subprocess.run(
+                [*docker, "start", "mqtt"], capture_output=True, text=True, timeout=20
+            )
+            if result.returncode == 0:
+                print(f"compose_start_attempts={attempt + 1}")
+                return
+            if attempt == 2 or "ports are not available" not in result.stderr:
+                raise RuntimeError(
+                    "Disposable broker start failed; inspect Docker port availability"
+                )
+            time.sleep(1)
+
     app = create_app(Settings(environment="development", data_root=tmp_path, mqtt_enabled=True))
     publisher = MQTTTransport()
     with TestClient(app) as client:
@@ -166,11 +188,11 @@ def test_reconnect_and_subscription_restoration(tmp_path):
             assert publisher.publish(event)
             await_counter(client, "accepted", 1)
             for attempt in range(3):
-                subprocess.run([*docker, "stop", "-t", "0"], check=True, timeout=20)
+                subprocess.run([*docker, "stop", "-t", "0", "mqtt"], check=True, timeout=20)
                 await_offline(client)
                 assert not publisher.publish(event)
                 restart = time.monotonic()
-                subprocess.run([*docker, "start"], check=True, timeout=20)
+                start_broker()
                 assert publisher.ready.wait(20) and app.state.iot_transport.ready.wait(20)
                 print(f"restart_to_ready_ms={(time.monotonic() - restart) * 1000:.1f}")
                 print(f"subscriber_offline_ms={app.state.iot_transport.last_reconnect_ms:.1f}")

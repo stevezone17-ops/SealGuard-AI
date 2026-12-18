@@ -1,6 +1,6 @@
 # DevSecOps pipeline
 
-Phase9 push and PR-to-Phase8 events now run quality gates. Existing PRs8/9 are not
+Phase 9 push and PR-to-Phase 8 events now run quality gates. Existing PRs 8/9 are not
 retargeted. All action references use40-character commit hashes resolved from
 their v6tags on2026-12-18. Workflow permission remains contents:read.
 

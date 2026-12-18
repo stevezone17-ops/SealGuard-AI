@@ -16,5 +16,13 @@ automatically retried, avoiding duplicate side effects.
 Three fresh-process import/load/predict trials are recorded separately from warm
 and browser timings. They are not HTTP or browser end-to-end latency. The prior
 memory-pressure cold-import timeout remains relevant under constrained hardware.
-Actual import/load/predict times:5424.62/3312.70/3226.37ms; full process wall
-times:6005.94/3818.11/3807.13ms. Three samples do not support percentile claims.
+Actual import/load/predict times:5424.62/3312.70/3226.37 ms; full process wall
+times:6005.94/3818.11/3807.13 ms. Three samples do not support percentile claims.
+
+Final research browser run:18 passed, including Axe, responsive keyboard behavior,
+real visual inspection and real tabular predictions. Five sequential overview
+navigations per device produced median load times128.5 ms(desktop) and114.0 ms
+(mobile emulation). First captured transfers were166,078 bytes on each device;
+later transfers varied with cache. Current JS heap snapshots were15,804,000 and
+14,461,052 bytes. Cache state was uncontrolled; these are local navigation
+observations, not a process-cold browser or maximum-throughput benchmark.
