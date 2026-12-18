@@ -1,5 +1,13 @@
 # SealGuard AI
 
+Phase 9 adds security hardening, isolated reliability experiments, production
+coverage measurement and reproducible performance checks. See the
+[Phase 9 engineering report](docs/PHASE_9_COMPLETION.md),
+[security findings](docs/SECURITY_FINDINGS_REGISTER.md) and
+[production readiness gaps](docs/PRODUCTION_READINESS_GAPS.md).
+Dependent PRs remain draft/unmerged; human accessibility review is still deferred.
+Phase 10 has not begun.
+
 SealGuard AI is an independent industrial engineering portfolio project by Steven Mathew Binu. It has no affiliation with Trelleborg and uses public research and independently collected or licensed data.
 
 Surface defects can affect sealing performance. Changes in hydraulic signals can indicate subsystem faults. SealGuard AI investigates the two problems with separate evidence, traceable data provenance and reproducible evaluation.

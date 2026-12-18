@@ -48,3 +48,14 @@ updates/s. The backend accepted 432 telemetry messages at the measurement
 checkpoint and recorded zero transport drops. An initial run recorded nine
 startup drops. The publisher now waits up to three seconds for readiness
 before simulation output begins.
+
+## Phase 9 regression (2026-12-18)
+
+Actual Mosquitto → FastAPI → streaming → Chrome rendering, single-machine clocks,
+dedicated loopback broker, production Next server: 24 unique sequence samples;
+p50 131.80ms, p95 262.20ms, p99 302.40ms (nearest rank). Observed rendering rate
+was 0.974 unique sequences/s; backend accepted 441 individual sensor messages.
+This is not maximum broker or ingestion throughput. Desktop passed; mobile is
+intentionally excluded from the synchronized timing experiment. Raw traces are
+under ignored data/phase9-security/browser-mqtt. These timings are not inferred
+from in-process processing latency and do not establish an industrial real-time SLO.

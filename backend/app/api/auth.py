@@ -2,6 +2,8 @@
 
 import hashlib
 import hmac
+import json
+import logging
 import re
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -28,9 +30,13 @@ def password_hash(password, salt=None):
 
 
 def password_matches(password, encoded):
+    # Persisted legacy/corrupt values are untrusted too. Keep rejection bounded
+    # and perform the normal derivation so malformed hashes cannot crash login.
+    valid = isinstance(encoded, str) and re.fullmatch(r"[0-9a-f]{32}:[0-9a-f]{128}", encoded)
+    candidate = encoded if valid else DUMMY
     return hmac.compare_digest(
-        password_hash(password, bytes.fromhex(encoded.split(":")[0])), encoded
-    )
+        password_hash(password, bytes.fromhex(candidate.split(":")[0])), candidate
+    ) and bool(valid)
 
 
 DUMMY = password_hash("unavailable-account")
@@ -51,10 +57,14 @@ class Credentials(BaseModel):
 
 
 class Profile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     display_name: Annotated[str, Field(min_length=1, max_length=100)]
 
 
 class PasswordConfirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     current_password: Annotated[str, Field(min_length=12, max_length=128)]
 
 
@@ -134,6 +144,11 @@ CurrentUser = Annotated[dict, Depends(current_user)]
 def bounded(request):
     host = request.client.host if request.client else "unknown"
     if not request.app.state.login_budget.take(host):
+        logging.getLogger(__name__).warning(
+            json.dumps(
+                {"event": "authentication_throttled", "request_id": request.state.request_id}
+            )
+        )
         raise HTTPException(429, headers={"Retry-After": "60"})
 
 

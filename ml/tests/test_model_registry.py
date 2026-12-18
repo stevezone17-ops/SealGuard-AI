@@ -2,7 +2,7 @@ import hashlib
 
 import joblib
 import pytest
-from ml.inference.registry import directory, load_model
+from ml.inference.registry import _deserialize, directory, load_model
 
 
 def test_digest_verified_before_deserializing(monkeypatch, tmp_path):
@@ -14,6 +14,10 @@ def test_digest_verified_before_deserializing(monkeypatch, tmp_path):
     path = directory() / f"ai4i-{digest}.joblib"
     candidate.rename(path)
     assert load_model("ai4i", {"artifact_sha256": digest}) == {"a": 1}
+    first = load_model("ai4i", {"artifact_sha256": digest})
+    assert first is load_model("ai4i", {"artifact_sha256": digest})
+    assert first == load_model("ai4i", {"artifact_sha256": digest}, cache=False)
+    assert _deserialize.cache_info().maxsize == 4
     path.write_bytes(b"altered")
     with pytest.raises(ValueError, match="checksum"):
         load_model("ai4i", {"artifact_sha256": digest})

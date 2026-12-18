@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 from collections.abc import Awaitable, Callable
@@ -6,7 +7,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException
 from starlette.middleware.cors import CORSMiddleware
 
@@ -30,6 +31,7 @@ from app.api.vision import router as vision_router
 from app.api.workspaces import router as workspaces_router
 from app.core.config import Settings
 from app.core.database import Database
+from app.core.metrics import RequestMetrics
 from app.schemas.system import ErrorResponse
 from app.services.system import API_VERSION
 
@@ -50,6 +52,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings if settings is not None else Settings()
     app = FastAPI(title="SealGuard AI API", version=API_VERSION, lifespan=iot_runtime)
     app.state.settings = resolved
+    app.state.request_metrics = RequestMetrics()
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics(request: Request):
+        if resolved.metrics_token is None:
+            raise HTTPException(404)
+        expected = "Bearer " + resolved.metrics_token.get_secret_value()
+        supplied = request.headers.get("authorization", "")
+        if not hmac.compare_digest(expected.encode(), supplied.encode()):
+            raise HTTPException(401)
+        return PlainTextResponse(
+            app.state.request_metrics.render(), media_type="text/plain; version=0.0.4"
+        )
+
     app.state.database = (
         Database(resolved.database_url.get_secret_value()) if resolved.database_url else None
     )
@@ -94,6 +110,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 request, 500, "internal_error", "The service could not complete the request."
             )
         response.headers["X-Request-ID"] = request.state.request_id
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if request.url.path.startswith("/api/") or request.url.path == "/metrics":
+            response.headers["Cache-Control"] = "no-store"
+        app.state.request_metrics.observe(response.status_code, perf_counter() - started)
         if resolved.database_url:
             logger.info(
                 json.dumps(

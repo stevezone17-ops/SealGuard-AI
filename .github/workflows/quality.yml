@@ -2,30 +2,60 @@ name: SealGuard quality gates
 
 on:
   push:
-    branches: [main, feature/phase1-foundation, feature/phase2-data-pipeline, feature/phase3-machine-learning, feature/phase4-visual-inspection, feature/phase5-industrial-iot-digital-twin, feature/phase6-backend-database, feature/phase7-industrial-dashboard, feature/phase8-explainable-ai-alerts]
+    branches: [main, feature/phase1-foundation, feature/phase2-data-pipeline, feature/phase3-machine-learning, feature/phase4-visual-inspection, feature/phase5-industrial-iot-digital-twin, feature/phase6-backend-database, feature/phase7-industrial-dashboard, feature/phase8-explainable-ai-alerts, feature/phase9-security-testing-optimization]
   pull_request:
-    branches: [main, feature/phase7-industrial-dashboard]
+    branches: [main, feature/phase7-industrial-dashboard, feature/phase8-explainable-ai-alerts]
 
 permissions:
   contents: read
 
 jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+      - run: python -m pip install -r backend/requirements-security.txt
+      - run: python scripts/scan-tracked-secrets.py
+      - run: cd frontend && npm ci && npm audit
+      - name: Audit each explicitly pinned runtime group
+        run: |
+          for requirements in backend/requirements.txt ml/requirements.txt ml/requirements-models.txt ml/requirements-vision.txt; do
+            python -m pip_audit --no-deps --disable-pip -r "$requirements"
+          done
+      - name: Gate high severity static findings
+        run: python -m bandit -r backend/app ml simulation -lll -iii
+      - name: Generate frontend SBOM
+        run: cd frontend && npm sbom --sbom-format cyclonedx > ../frontend-sbom.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: phase9-frontend-sbom
+          path: frontend-sbom.json
+          if-no-files-found: warn
+
   backend:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version-file: .python-version
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements-test.txt
       - run: python -m ruff check .
       - run: python -m ruff format --check .
-      - run: python -m pytest -q
+      - run: python -m pytest -q --cov=app --cov-branch --cov-report=term
 
   postgres:
     runs-on: ubuntu-latest
@@ -44,20 +74,21 @@ jobs:
     env:
       SEALGUARD_TEST_DATABASE_URL: postgresql+psycopg://sealguard:isolated-ci-test-database@127.0.0.1:15432/sealguard
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version-file: .python-version
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .node-version
       - run: python -m pip install -r backend/requirements.txt
+      - run: python -m pip install -r backend/requirements-test.txt
       - name: Verify migrations and PostgreSQL integration
         working-directory: backend
         run: |
           SEALGUARD_DATABASE_URL="$SEALGUARD_TEST_DATABASE_URL" python -m alembic upgrade head
           SEALGUARD_DATABASE_URL="$SEALGUARD_TEST_DATABASE_URL" python -m alembic check
-          python -m pytest -q tests/test_database.py tests/test_schema.py tests/test_auth.py tests/test_workspaces.py tests/test_postgres_telemetry.py tests/test_history.py tests/test_jobs.py tests/test_maintenance.py tests/test_asset_overview.py tests/test_fleet.py tests/test_maintenance_workflow.py tests/test_maintenance_migration.py tests/test_thresholds.py tests/test_job_cancellation.py tests/test_explanations.py tests/test_diagnostics.py tests/test_priorities.py tests/test_recommendations.py tests/test_independent_evaluation.py tests/test_enhanced_alerts.py tests/test_alert_investigation.py tests/test_recommendation_adapters.py tests/test_acceptance_security.py
+          python -m pytest -q tests/test_database.py tests/test_schema.py tests/test_auth.py tests/test_auth_hardening.py tests/test_properties.py tests/test_metrics_security.py tests/test_workspaces.py tests/test_postgres_telemetry.py tests/test_history.py tests/test_jobs.py tests/test_maintenance.py tests/test_asset_overview.py tests/test_fleet.py tests/test_maintenance_workflow.py tests/test_maintenance_migration.py tests/test_thresholds.py tests/test_job_cancellation.py tests/test_explanations.py tests/test_diagnostics.py tests/test_priorities.py tests/test_recommendations.py tests/test_independent_evaluation.py tests/test_enhanced_alerts.py tests/test_alert_investigation.py tests/test_recommendation_adapters.py tests/test_acceptance_security.py
       - name: Verify authenticated browser workflow
         working-directory: frontend
         env:
@@ -74,15 +105,16 @@ jobs:
       SEALGUARD_MQTT_USERNAME: sealguard-ci
       SEALGUARD_MQTT_PASSWORD: isolated-ci-broker
       SEALGUARD_TEST_MQTT: "1"
+      SEALGUARD_TEST_MQTT_ACL: "1"
       SEALGUARD_TEST_MQTT_RESTART: "1"
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version-file: .python-version
       - run: python -m pip install -r backend/requirements.txt
       - run: docker compose -f simulation/compose.yml up -d
-      - run: cd backend && python -m pytest -q tests/test_mqtt_integration.py
+      - run: cd backend && python -m pytest -q tests/test_mqtt_integration.py tests/test_security_boundaries.py
       - if: always()
         run: docker compose -f simulation/compose.yml down
 
@@ -92,13 +124,13 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version-file: .python-version
           cache: pip
           cache-dependency-path: backend/requirements.txt
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .node-version
           cache: npm
@@ -111,7 +143,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: phase1-browser-screenshots
           path: frontend/test-results/**/phase1-*.png
@@ -121,15 +153,15 @@ jobs:
   data-pipeline:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version-file: .python-version
           cache: pip
           cache-dependency-path: |
             ml/requirements.txt
             ml/requirements-models.txt
-      - run: python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install torch==2.13.0 torchvision==0.28.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install -r ml/requirements-vision.txt
       - run: python -m ruff check ml
       - run: python -m ruff format --check ml

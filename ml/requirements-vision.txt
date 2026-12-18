@@ -1,4 +1,4 @@
 -r requirements-models.txt
-torch==2.8.0
-torchvision==0.23.0
+torch==2.13.0
+torchvision==0.28.0
 psutil==7.0.0

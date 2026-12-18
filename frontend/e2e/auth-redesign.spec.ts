@@ -7,7 +7,7 @@ test("authentication responsive and accessible presentation",async({page},info)=
  await page.setViewportSize({width,height:1000});await page.goto("/account/"+mode);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa","wcag22aa"]).analyze()).violations).toEqual([]);
- await page.screenshot({path:`../docs/assets/auth-redesign/after-${mode}-${width}-${info.project.name}.png`,fullPage:true});
+ await page.screenshot({path:info.outputPath(`after-${mode}-${width}-${info.project.name}.png`),fullPage:true});
  }
  await page.getByLabel("Password",{exact:true}).fill("A test-only long passphrase");await page.getByRole("button",{name:"Show password",exact:true}).click();await expect(page.getByLabel("Password",{exact:true})).toHaveAttribute("type","text");await page.getByRole("button",{name:"Hide password",exact:true}).click();
  await page.emulateMedia({reducedMotion:"reduce"});

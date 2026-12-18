@@ -16,7 +16,7 @@ packaging==26.4
 paho-mqtt==2.1.0
 psycopg[binary]==3.3.3
 SQLAlchemy==2.0.48
-pillow==12.3.0
+pillow==13.0.0
 pluggy==1.7.0
 pydantic==2.14.4
 pydantic-settings==2.16.4

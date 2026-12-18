@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import time
@@ -9,7 +10,6 @@ import time
 import numpy as np
 import torch
 from matplotlib.figure import Figure
-from ml.datasets.acquisition import sha256
 from ml.datasets.registry import data_root, write_json
 from ml.datasets.visual import load
 from ml.vision.autoencoder import Autoencoder
@@ -44,9 +44,10 @@ def directory(root, identifier):
 
 def load_frozen(path):
     card = json.loads((path / "frozen.json").read_text())
-    if sha256(path / "model.pt") != card["artifact_sha256"]:
+    contents = (path / "model.pt").read_bytes()
+    if hashlib.sha256(contents).hexdigest() != card["artifact_sha256"]:
         raise ValueError("Artifact integrity failure")
-    state = torch.load(path / "model.pt", weights_only=True, map_location="cpu")
+    state = torch.load(io.BytesIO(contents), weights_only=True, map_location="cpu")
     family = card["family"]
     if family == "patchcore":
         model = PatchCore(FrozenFeatures(weights=None))

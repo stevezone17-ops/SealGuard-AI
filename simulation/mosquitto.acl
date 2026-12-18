@@ -1,0 +1,5 @@
+# Local research role: constrained to documented application namespaces.
+# Production publishers need separate credentials and per-asset ACLs.
+pattern readwrite sealguard/v1/assets/+/telemetry
+pattern readwrite sealguard/v1/assets/+/events
+pattern readwrite sealguard/v1/publishers/+/status
