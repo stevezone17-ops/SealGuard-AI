@@ -14,3 +14,4 @@ services:
         exec mosquitto -c /mosquitto/config/sealguard.conf
     volumes:
       - ./mosquitto.conf:/mosquitto/config/sealguard.conf:ro
+      - ./mosquitto.acl:/mosquitto/config/sealguard.acl:ro

@@ -5,10 +5,10 @@ Severity below is engineering triage; scanner identifiers retain their own ratin
 
 | ID | Severity | Finding / evidence | Status / planned verification |
 | --- | --- | --- | --- |
-| SG9-01 | High | pip-audit reports 42 advisory records for backend Pillow 12.3.0, fixes list 13.0.0 | Open; upgrade both backend/ML pins and run real image regression; do not interpret advisory count as distinct exploitable bugs |
+| SG9-01 | High | pip-audit reports 42 advisory records for backend Pillow 12.3.0 | Fixed pins at 13.0.0; backend re-audit zero findings, image regression passed; advisory count does not mean distinct exploitable bugs |
 | SG9-02 | Medium | Password hash parser can raise on malformed stored hashes | Fixed; strict encoding validation and fail-closed derivation tested |
 | SG9-03 | Medium | Profile/password schemas do not explicitly reject unknown fields | Fixed; mutation schemas forbid unknown fields; regression tested |
-| SG9-04 | Medium | Authenticated MQTT clients have no topic ACL; transport is local plaintext | Open; restrict topics, test unauthorized publishes; external TLS remains deployment gate |
+| SG9-04 | Medium | Shared MQTT identity and local plaintext | Namespace ACL added; per-asset identities and external TLS remain deployment gates |
 | SG9-05 | Medium | No explicit Next security response header configuration | Open; add compatible policy and browser checks |
 | SG9-06 | Medium | Workflow actions use mutable version tags; Phase 9 triggers absent | Open; immutable refs and dependent-branch workflow coverage |
 | SG9-07 | Medium | Login throttling is process-local | Open deployment limitation; require shared limiter before multi-instance release |
