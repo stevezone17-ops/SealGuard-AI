@@ -1,10 +1,12 @@
-param([Parameter(Mandatory)][string] $Destination)
+param([Parameter(Mandatory)][string] $Destination,
+      [string] $PostgresContainer,
+      [ValidatePattern('^[a-zA-Z0-9_]{1,63}$')][string] $SourceDatabase)
 . "$PSScriptRoot/common.ps1"
-$compose = Join-Path $ProjectRoot 'simulation/compose.postgres.yml'
-$user = if ($env:SEALGUARD_POSTGRES_USER) {$env:SEALGUARD_POSTGRES_USER} else {'sealguard'}
-$db = if ($env:SEALGUARD_POSTGRES_DB) {$env:SEALGUARD_POSTGRES_DB} else {'sealguard'}
-$container = (Invoke-Checked 'docker' @('compose','-f',$compose,'ps','-q','postgres')).Trim()
-if (!$container) { throw 'Start PostgreSQL before creating a backup.' }
+. "$PSScriptRoot/postgres-target.ps1"
+$resolved = Resolve-PostgresTarget $PostgresContainer
+$user = $resolved.User
+$db = if ($SourceDatabase) {$SourceDatabase} else {$resolved.Database}
+$container = $resolved.Container
 $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 if (Test-Path -LiteralPath $target) { throw 'Choose a new backup path.' }
 $temporary = '/tmp/sealguard-' + [guid]::NewGuid().ToString('N') + '.dump'
